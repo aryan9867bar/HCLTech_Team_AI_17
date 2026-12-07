@@ -1,133 +1,144 @@
-"""Phase 1 pipeline: clean data, backtest a seasonal-naive baseline, forecast 90 days.
-
-Run from the project root:  python train.py
+"""ResortIQ pipeline: data -> features -> backtest 3 models -> pick best -> 90-day forecast
+-> intervals -> SHAP -> recommendations. Run from the repo root:  python train.py
 """
 
 from __future__ import annotations
 
 import json
 
+import joblib
 import pandas as pd
 
-from aryan_evaluation import config
-from harsh_model.baseline import MODEL_NAME, seasonal_naive
-from kshitiz_preprocessing.daily import add_occupancy, build_daily_series, estimate_capacity, split_holdout
-from kshitiz_preprocessing.data import clean_bookings, load_data, profile_data
-from aryan_evaluation.metrics import interval_coverage, residual_bounds, score
-from aryan_evaluation.validate import validate_forecast
+from resortiq import config
+from resortiq.daily import add_occupancy, estimate_capacity, split_holdout
+from resortiq.data import load_bookings, load_daily
+from resortiq.evaluate import add_interval, residual_bounds, score, validate_forecast, wape
+from resortiq.explain import global_importance, shap_values, top_drivers
+from resortiq.features import build_features, feature_columns, make_future_frame
+from resortiq.models import BASELINE, ML_MODELS, TARGETS, fit_predict, seasonal_naive
+from resortiq.recommend import daily_actions, summary
 
-TARGETS = {"occupancy_pct": "occupancy", "revenue": "revenue"}
-
-
-def backtest(daily: pd.DataFrame) -> tuple[pd.DataFrame, dict, dict]:
-    """Forecast the last 90 days from the days before them and score the result."""
-    train, test = split_holdout(daily)
-    capacity = estimate_capacity(train)  # training period only: no holdout leakage
-    train, test = add_occupancy(train, capacity), add_occupancy(test, capacity)
-
-    pred = seasonal_naive(train, horizon=len(test["date"].unique()))
-    bt = test.merge(pred, on=["hotel", "date"], suffixes=("", "_pred"))
-    bt = bt.rename(columns={t: f"actual_{t}" for t in TARGETS})
-    bt = bt.rename(columns={f"{t}_pred": f"predicted_{t}" for t in TARGETS})
-
-    metrics = {"train_period": [str(train["date"].min().date()), str(train["date"].max().date())],
-               "holdout_period": [str(test["date"].min().date()), str(test["date"].max().date())],
-               "holdout_days_above_100pct_occupancy": int((test["occupancy_pct"] > 100).sum()),
-               "by_target": {}}
-    for target, name in TARGETS.items():
-        overall = score(bt[f"actual_{target}"], bt[f"predicted_{target}"])
-        per_hotel = {h: score(g[f"actual_{target}"], g[f"predicted_{target}"]) for h, g in bt.groupby("hotel")}
-        metrics["by_target"][name] = {"overall": overall, "by_hotel": per_hotel}
-    return bt, metrics, capacity
+SHORT = {"occupancy_pct": "occupancy", "revenue": "revenue"}
+WHAT_IF = "lightgbm_with_pace"   # backtest only: needs live on-the-books data we lack for the future
 
 
-def add_intervals(frame: pd.DataFrame, bounds: dict[str, pd.DataFrame], pred_col: str) -> pd.DataFrame:
-    """Add lower/upper columns: point forecast + per-hotel residual quantiles, clipped to valid ranges."""
-    frame = frame.copy()
-    for target in TARGETS:
-        b = bounds[target]
-        point = frame[pred_col.format(target)]
-        upper_cap = 100 if target == "occupancy_pct" else None
-        frame[f"{target}_lower"] = (point + frame["hotel"].map(b["low"])).clip(0, upper_cap).clip(upper=point)
-        frame[f"{target}_upper"] = (point + frame["hotel"].map(b["high"])).clip(0, upper_cap).clip(lower=point)
-    return frame
+def backtest(daily: pd.DataFrame, bookings: pd.DataFrame):
+    """Train on everything up to the cutoff, predict the last 90 days, score every model."""
+    train_days, _, cutoff = split_holdout(daily)
+    capacity = estimate_capacity(train_days)                  # training days only: no leakage
+    table = build_features(add_occupancy(daily, capacity), bookings)
+    train, test = table[table["date"] <= cutoff], table[table["date"] > cutoff]
+
+    preds = {BASELINE: seasonal_naive(add_occupancy(train_days, capacity))}
+    for name in ML_MODELS:
+        preds[name], _ = fit_predict(name, train, test, feature_columns())
+    preds[WHAT_IF], _ = fit_predict("lightgbm", train, test, feature_columns(include_pace=True))
+
+    actual = test[["hotel", "date", *TARGETS]]
+    rows, frames = [], []
+    for name, p in preds.items():
+        merged = actual.merge(p, on=["hotel", "date"], suffixes=("_actual", "_pred"))
+        merged["model"] = name
+        frames.append(merged)
+        for target in TARGETS:
+            a, f = merged[f"{target}_actual"], merged[f"{target}_pred"]
+            rows.append({"model": name, "target": SHORT[target], "hotel": "All", **score(a, f)})
+            for hotel, g in merged.groupby("hotel"):
+                rows.append({"model": name, "target": SHORT[target], "hotel": hotel,
+                             **score(g[f"{target}_actual"], g[f"{target}_pred"])})
+    comparison, holdout = pd.DataFrame(rows), pd.concat(frames, ignore_index=True)
+
+    # Best deployable model = lowest average WAPE over both targets (pace model excluded).
+    overall = comparison[(comparison["hotel"] == "All") & (comparison["model"] != WHAT_IF)]
+    best = overall.groupby("model")["WAPE"].mean().idxmin()
+    info = {"train_period": [str(train["date"].min().date()), str(cutoff.date())],
+            "holdout_period": [str(test["date"].min().date()), str(test["date"].max().date())],
+            "capacity_rooms_backtest": capacity,
+            "training_rows": int(train["occ_lag_364"].notna().sum())}
+    return comparison, holdout, best, info
 
 
 def main() -> None:
     config.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    config.MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-    raw = load_data()
-    profile = profile_data(raw)
-    bookings, cleaning_log = clean_bookings(raw)
-    daily = build_daily_series(bookings)
+    print("1/6 Data (uc1 preprocessing)")
+    bookings, cleaning_report = load_bookings()
+    daily = load_daily(bookings)
 
-    # 1) Backtest on the last 90 days to measure accuracy and size the intervals.
-    bt, metrics, backtest_capacity = backtest(daily)
-    bounds = {t: residual_bounds(bt, t) for t in TARGETS}
-    bt = add_intervals(bt, bounds, pred_col="predicted_{}")
-    metrics["interval"] = {
-        "method": "per-hotel residual quantiles from the backtest",
-        "quantiles": list(config.INTERVAL_QUANTILES),
-        "backtest_coverage_pct": {TARGETS[t]: interval_coverage(bt, t) for t in TARGETS},
-        "note": "Coverage is measured on the same days the quantiles came from, so it is optimistic.",
-    }
+    print("2/6 Backtest: seasonal naive vs Random Forest vs LightGBM on the last 90 days")
+    comparison, holdout, best, info = backtest(daily, bookings)
 
-    # 2) Final forecast: refit on all history (capacity included) and predict the next 90 days.
+    # Prediction intervals from the best model's holdout errors.
+    best_holdout = holdout[holdout["model"] == best]
+    bounds = {t: residual_bounds(best_holdout[f"{t}_actual"], best_holdout[f"{t}_pred"], best_holdout["hotel"])
+              for t in TARGETS}
+    coverage = {}
+    for t in TARGETS:
+        lo, hi = add_interval(best_holdout[f"{t}_pred"], best_holdout["hotel"], bounds[t],
+                              100 if t == "occupancy_pct" else None)
+        coverage[SHORT[t]] = round(float(100 * best_holdout[f"{t}_actual"].between(lo, hi).mean()), 1)
+
+    print(f"3/6 Final forecast with {best}: retrain on all history, predict the next 90 days")
     capacity = estimate_capacity(daily)
     full = add_occupancy(daily, capacity)
-    fc = seasonal_naive(full)
-    clipped = int((fc["occupancy_pct"] > 100).sum())
-    fc["occupancy_pct"] = fc["occupancy_pct"].clip(0, 100)
-    fc = add_intervals(fc, bounds, pred_col="{}")
-    forecast = pd.DataFrame({
-        "date": fc["date"], "hotel": fc["hotel"],
-        "predicted_occupancy": fc["occupancy_pct"].round(2),
-        "occupancy_lower": fc["occupancy_pct_lower"].round(2),
-        "occupancy_upper": fc["occupancy_pct_upper"].round(2),
-        "predicted_revenue": fc["revenue"].round(2),
-        "revenue_lower": fc["revenue_lower"].round(2),
-        "revenue_upper": fc["revenue_upper"].round(2),
-        "model_name": MODEL_NAME,
-    })
+    table = build_features(make_future_frame(full), bookings)
+    history, future = table[table["occupancy_pct"].notna()], table[table["occupancy_pct"].isna()]
+    cols = feature_columns()
+
+    explain_name = best if best in ML_MODELS else "lightgbm"   # SHAP needs a tree model
+    pred, fitted = fit_predict(explain_name, history, future, cols)
+    if best == BASELINE:
+        pred = seasonal_naive(full)
+    pred = pred.sort_values(["hotel", "date"]).reset_index(drop=True)
+
+    forecast = pd.DataFrame({"date": pred["date"], "hotel": pred["hotel"]})
+    for t, name in [("occupancy_pct", "occupancy"), ("revenue", "revenue")]:
+        lo, hi = add_interval(pred[t], pred["hotel"], bounds[t], 100 if t == "occupancy_pct" else None)
+        forecast[f"predicted_{name}"] = pred[t].round(2)
+        forecast[f"{name}_lower"] = pd.Series(lo).round(2).to_numpy()
+        forecast[f"{name}_upper"] = pd.Series(hi).round(2).to_numpy()
+    forecast["model_name"] = best
     validate_forecast(forecast, history_end=daily["date"].max(), hotels=daily["hotel"].unique())
 
-    metrics.update({
-        "model": MODEL_NAME,
-        "capacity_rooms": {"backtest": backtest_capacity, "final": capacity},
-        "forecast_period": [str(forecast["date"].min().date()), str(forecast["date"].max().date())],
-        "forecast_days_clipped_to_100pct": clipped,
-        "forecast_revenue_total": {h: round(float(g["predicted_revenue"].sum()), 2)
-                                   for h, g in forecast.groupby("hotel")},
-    })
+    print(f"4/6 SHAP explanations ({explain_name})")
+    future = future.sort_values(["hotel", "date"]).reset_index(drop=True)
+    shap_global, drivers = [], []
+    for t in TARGETS:
+        values = shap_values(fitted[t], future[cols])
+        shap_global.append(global_importance(values, cols).assign(target=SHORT[t]))
+        drivers.append(top_drivers(values, future[cols], future[["hotel", "date"]]).assign(target=SHORT[t]))
 
-    forecast.to_csv(config.OUTPUT_DIR / "forecast.csv", index=False)
-    bt.to_csv(config.OUTPUT_DIR / "backtest.csv", index=False)
-    daily_out = add_occupancy(daily, capacity)
-    daily_out.to_csv(config.OUTPUT_DIR / "daily_history.csv", index=False)
-    (config.OUTPUT_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2))
-    (config.OUTPUT_DIR / "data_report.json").write_text(
-        json.dumps({"profile": profile, "cleaning_log": cleaning_log,
-                    "rows_after_cleaning": int(len(bookings))}, indent=2))
+    print("5/6 Recommendations")
+    actions = daily_actions(forecast, full, capacity)
 
-    print_summary(profile, cleaning_log, bookings, metrics)
+    print("6/6 Saving outputs/ and models/")
+    out = config.OUTPUT_DIR
+    forecast.to_csv(out / "forecast.csv", index=False)
+    comparison.to_csv(out / "model_comparison.csv", index=False)
+    holdout.to_csv(out / "backtest.csv", index=False)
+    full.to_csv(out / "daily_history.csv", index=False)
+    pd.concat(shap_global).to_csv(out / "shap_global.csv", index=False)
+    pd.concat(drivers).to_csv(out / "shap_drivers.csv", index=False)
+    actions.to_csv(out / "recommendations.csv", index=False)
+    summary(actions).to_csv(out / "recommendations_summary.csv", index=False)
+    cleaning_report.to_csv(out / "cleaning_report.csv", index=False)
+    joblib.dump({"model_name": explain_name, "features": cols, "models": fitted, "capacity": capacity},
+                config.MODEL_DIR / "model.joblib")
 
+    metrics = {**info, "selected_model": best, "explained_with": explain_name,
+               "capacity_rooms_final": capacity,
+               "forecast_period": [str(forecast["date"].min().date()), str(forecast["date"].max().date())],
+               "interval_quantiles": list(config.INTERVAL_QUANTILES), "interval_coverage_pct": coverage,
+               "holdout_wape": {m: {SHORT[t]: round(wape(g[f"{t}_actual"], g[f"{t}_pred"]), 2) for t in TARGETS}
+                                for m, g in holdout.groupby("model")}}
+    (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
 
-def print_summary(profile, cleaning_log, bookings, metrics) -> None:
-    print(f"Loaded {profile['rows']:,} bookings ({profile['arrival_date_min']} to {profile['arrival_date_max']})")
-    for step in cleaning_log:
-        print(f"  {step['rule']:<42} {step['rows_affected']:>7,} rows")
-    print(f"Clean bookings: {len(bookings):,}")
-    print(f"Capacity (estimated rooms): {metrics['capacity_rooms']['final']}")
-    print(f"\nBacktest {metrics['holdout_period'][0]} to {metrics['holdout_period'][1]} ({MODEL_NAME})")
-    print(f"  {'target':<10} {'hotel':<14} {'WAPE':>7} {'MAPE':>7} {'RMSE':>10}")
-    for name, m in metrics["by_target"].items():
-        for hotel, s in {**m["by_hotel"], "ALL": m["overall"]}.items():
-            print(f"  {name:<10} {hotel:<14} {s['WAPE']:>6.1f}% {s['MAPE']:>6.1f}% {s['RMSE']:>10,.1f}")
-    cov = metrics["interval"]["backtest_coverage_pct"]
-    print(f"80% interval coverage on backtest: occupancy {cov['occupancy']}%, revenue {cov['revenue']}%")
-    print(f"\nBaseline WAPE = {metrics['by_target']['occupancy']['overall']['WAPE']:.1f}% (occupancy), "
-          f"{metrics['by_target']['revenue']['overall']['WAPE']:.1f}% (revenue)")
-    print(f"Forecast {metrics['forecast_period'][0]} to {metrics['forecast_period'][1]} saved to outputs/forecast.csv")
+    all_rows = comparison[comparison["hotel"] == "All"].pivot(index="model", columns="target", values="WAPE")
+    print("\nHoldout WAPE % (lower is better):")
+    print(all_rows.round(1).to_string())
+    print(f"\nSelected model: {best}   80% interval coverage: {coverage}")
+    print(f"Forecast {metrics['forecast_period'][0]} to {metrics['forecast_period'][1]} -> outputs/forecast.csv")
 
 
 if __name__ == "__main__":

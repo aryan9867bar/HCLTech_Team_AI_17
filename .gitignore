@@ -7,3 +7,8 @@ venv/
 # spreadsheet lock files (LibreOffice / Excel)
 .~lock.*#
 ~$*
+
+# generated
+models/
+.pytest_cache/
+.DS_Store

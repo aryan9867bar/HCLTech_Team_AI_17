@@ -1,0 +1,181 @@
+hotel,date,predicted_occupancy,occupancy_lower,occupancy_upper,predicted_revenue,occ_vs_last_year_pts,revenue_vs_last_year_pct,expected_rooms,housekeepers_needed,trend_pts_vs_last_week,demand,action,review_closer_to_date
+City Hotel,2017-09-01,96.19,96.19,100.0,26954.99,1.1,6.4,217,15,,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-02,95.61,95.61,100.0,26666.59,1.4,9.4,216,15,,normal,Keep current rates and staffing,False
+City Hotel,2017-09-03,93.44,93.44,100.0,26672.09,2.7,14.6,211,15,,normal,Keep current rates and staffing,False
+City Hotel,2017-09-04,95.08,95.08,100.0,27613.07,1.3,15.2,215,15,,normal,Keep current rates and staffing,False
+City Hotel,2017-09-05,96.66,96.66,100.0,28258.0,-2.5,9.9,218,15,,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-06,97.09,97.09,100.0,28506.97,-1.6,9.8,219,15,,sell-out risk,"Close discount channels, set minimum stay, manage overbooking against cancellations; full staffing",False
+City Hotel,2017-09-07,97.9,97.9,100.0,28927.29,-1.7,5.4,221,15,,sell-out risk,"Close discount channels, set minimum stay, manage overbooking against cancellations; full staffing",False
+City Hotel,2017-09-08,97.01,97.01,100.0,28710.27,0.5,5.3,219,15,-0.1,sell-out risk,"Close discount channels, set minimum stay, manage overbooking against cancellations; full staffing",False
+City Hotel,2017-09-09,96.8,96.8,100.0,28746.03,-0.1,4.0,219,15,0.4,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-10,94.17,94.17,100.0,27583.26,1.2,9.9,213,15,1.3,normal,Keep current rates and staffing,False
+City Hotel,2017-09-11,94.98,94.98,100.0,27925.3,5.2,16.6,215,15,1.3,normal,Keep current rates and staffing,False
+City Hotel,2017-09-12,97.19,97.19,100.0,28829.93,-1.9,6.7,220,15,1.1,sell-out risk,"Close discount channels, set minimum stay, manage overbooking against cancellations; full staffing",False
+City Hotel,2017-09-13,97.32,97.32,100.0,28719.98,-1.8,6.3,220,15,0.8,sell-out risk,"Close discount channels, set minimum stay, manage overbooking against cancellations; full staffing",False
+City Hotel,2017-09-14,96.77,96.77,100.0,29325.28,-0.6,0.4,219,15,0.3,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-15,97.75,97.75,100.0,29341.63,-0.9,3.7,221,15,0.3,sell-out risk,"Close discount channels, set minimum stay, manage overbooking against cancellations; full staffing",False
+City Hotel,2017-09-16,96.87,96.87,100.0,29412.04,-0.5,8.2,219,15,0.2,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-17,92.85,92.85,100.0,27435.39,5.2,18.2,210,14,-0.1,normal,Keep current rates and staffing,False
+City Hotel,2017-09-18,96.46,96.46,100.0,28175.23,-1.8,1.1,218,15,0.1,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-19,96.81,96.81,100.0,28582.01,2.6,7.4,219,15,-0.0,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-20,97.45,97.45,100.0,28349.81,-0.3,12.1,220,15,-0.1,sell-out risk,"Close discount channels, set minimum stay, manage overbooking against cancellations; full staffing",False
+City Hotel,2017-09-21,95.57,95.57,100.0,28375.01,-2.7,3.9,216,15,-0.1,normal,Keep current rates and staffing,False
+City Hotel,2017-09-22,96.68,96.68,100.0,28366.22,-1.6,13.2,218,15,-0.3,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-23,96.31,96.31,100.0,28138.26,-1.5,7.3,218,15,-0.4,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-24,91.63,91.63,99.24,26844.78,12.9,23.2,207,14,-0.4,normal,Keep current rates and staffing,False
+City Hotel,2017-09-25,95.07,95.07,100.0,27143.21,4.4,9.3,215,15,-0.8,normal,Keep current rates and staffing,False
+City Hotel,2017-09-26,95.56,95.56,100.0,27311.63,-0.9,2.3,216,15,-0.9,normal,Keep current rates and staffing,False
+City Hotel,2017-09-27,96.03,96.03,100.0,27043.07,-2.6,4.4,217,15,-1.2,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-28,94.68,94.68,100.0,26906.5,10.6,17.8,214,15,-1.1,normal,Keep current rates and staffing,False
+City Hotel,2017-09-29,96.32,96.32,100.0,26906.65,-0.6,6.3,218,15,-1.0,peak,Raise rates and limit discounts; full staffing,False
+City Hotel,2017-09-30,95.29,95.29,100.0,26768.89,2.4,10.7,215,15,-1.1,normal,Keep current rates and staffing,False
+City Hotel,2017-10-01,90.24,90.24,97.85,26167.69,5.3,18.5,204,14,-1.1,normal,Keep current rates and staffing,False
+City Hotel,2017-10-02,95.5,95.5,100.0,26579.49,-1.4,6.9,216,15,-0.8,normal,Keep current rates and staffing,False
+City Hotel,2017-10-03,95.18,95.18,100.0,26775.78,1.4,11.0,215,15,-0.7,normal,Keep current rates and staffing,False
+City Hotel,2017-10-04,94.92,94.92,100.0,26580.62,4.7,9.5,215,15,-0.7,normal,Keep current rates and staffing,False
+City Hotel,2017-10-05,94.99,94.99,100.0,26957.36,-3.2,4.2,215,15,-0.5,normal,Keep current rates and staffing,False
+City Hotel,2017-10-06,95.25,95.25,100.0,26554.11,2.8,6.4,215,15,-0.6,normal,Keep current rates and staffing,False
+City Hotel,2017-10-07,94.63,94.63,100.0,26370.17,1.3,4.5,214,15,-0.6,normal,Keep current rates and staffing,False
+City Hotel,2017-10-08,92.07,92.07,99.68,25778.0,-1.7,7.4,208,14,-0.1,normal,Keep current rates and staffing,False
+City Hotel,2017-10-09,93.46,93.46,100.0,26567.13,2.8,12.9,211,15,-0.4,normal,Keep current rates and staffing,False
+City Hotel,2017-10-10,93.29,93.29,100.0,26645.98,3.0,10.7,211,15,-0.7,normal,Keep current rates and staffing,False
+City Hotel,2017-10-11,93.16,93.16,100.0,26432.26,2.5,12.1,211,15,-0.8,normal,Keep current rates and staffing,False
+City Hotel,2017-10-12,93.71,93.71,100.0,26862.61,1.2,17.4,212,15,-1.0,normal,Keep current rates and staffing,False
+City Hotel,2017-10-13,93.41,93.41,100.0,26618.26,-3.5,13.1,211,15,-1.1,normal,Keep current rates and staffing,False
+City Hotel,2017-10-14,93.07,93.07,100.0,26636.69,-3.4,10.1,210,14,-1.2,normal,Keep current rates and staffing,False
+City Hotel,2017-10-15,91.18,91.18,98.79,26154.64,17.7,42.7,206,14,-1.6,normal,Keep current rates and staffing,False
+City Hotel,2017-10-16,92.51,92.51,100.0,26198.99,2.2,13.4,209,14,-1.5,normal,Keep current rates and staffing,False
+City Hotel,2017-10-17,92.64,92.64,100.0,26313.21,0.6,12.0,209,14,-1.3,normal,Keep current rates and staffing,False
+City Hotel,2017-10-18,92.46,92.46,100.0,26263.86,3.1,12.6,209,14,-1.1,normal,Keep current rates and staffing,False
+City Hotel,2017-10-19,92.55,92.55,100.0,26311.28,3.6,13.4,209,14,-1.1,normal,Keep current rates and staffing,False
+City Hotel,2017-10-20,93.18,93.18,100.0,26673.75,9.1,21.3,211,15,-0.9,normal,Keep current rates and staffing,False
+City Hotel,2017-10-21,93.45,93.45,100.0,26717.16,11.1,25.6,211,15,-0.6,normal,Keep current rates and staffing,False
+City Hotel,2017-10-22,90.5,90.5,98.11,26305.71,-4.2,13.6,205,14,-0.6,normal,Keep current rates and staffing,False
+City Hotel,2017-10-23,93.19,93.19,100.0,26549.88,-5.0,12.6,211,15,-0.3,normal,Keep current rates and staffing,False
+City Hotel,2017-10-24,92.63,92.63,100.0,25868.1,-2.5,15.5,209,14,-0.2,normal,Keep current rates and staffing,False
+City Hotel,2017-10-25,93.0,93.0,100.0,26656.94,-5.2,13.8,210,14,-0.1,normal,Keep current rates and staffing,False
+City Hotel,2017-10-26,92.8,92.8,100.0,26316.12,-2.3,15.9,210,14,0.1,normal,Keep current rates and staffing,False
+City Hotel,2017-10-27,92.33,92.33,99.94,26313.82,-1.0,14.9,209,14,0.0,normal,Keep current rates and staffing,False
+City Hotel,2017-10-28,91.92,91.92,99.53,26282.55,-2.3,12.3,208,14,-0.2,normal,Keep current rates and staffing,False
+City Hotel,2017-10-29,91.5,91.5,99.12,25989.94,-4.5,11.7,207,14,0.0,normal,Keep current rates and staffing,False
+City Hotel,2017-10-30,93.27,93.27,100.0,26908.34,-3.6,17.7,211,15,-0.1,normal,Keep current rates and staffing,False
+City Hotel,2017-10-31,92.67,92.67,100.0,26378.7,9.0,42.9,209,14,-0.1,normal,Keep current rates and staffing,False
+City Hotel,2017-11-01,92.68,92.68,100.0,26478.37,0.2,31.9,209,14,-0.2,normal,Keep current rates and staffing,False
+City Hotel,2017-11-02,91.46,91.46,99.07,24960.06,3.4,30.4,207,14,-0.4,normal,Keep current rates and staffing,False
+City Hotel,2017-11-03,91.65,91.65,99.26,25659.88,5.8,34.3,207,14,-0.4,normal,Keep current rates and staffing,False
+City Hotel,2017-11-04,91.8,91.8,99.41,26164.79,10.4,36.3,207,14,-0.2,normal,Keep current rates and staffing,False
+City Hotel,2017-11-05,88.6,88.6,96.21,24948.92,23.6,45.1,200,14,-0.7,normal,Keep current rates and staffing,False
+City Hotel,2017-11-06,91.87,91.87,99.48,26222.0,10.5,-0.1,208,14,-1.0,normal,Keep current rates and staffing,False
+City Hotel,2017-11-07,90.97,90.97,98.58,25739.43,4.2,-8.5,206,14,-1.2,normal,Keep current rates and staffing,False
+City Hotel,2017-11-08,91.67,91.67,99.28,25789.22,9.4,-4.1,207,14,-1.3,normal,Keep current rates and staffing,False
+City Hotel,2017-11-09,91.09,91.09,98.71,25269.11,19.0,21.5,206,14,-1.2,normal,Keep current rates and staffing,False
+City Hotel,2017-11-10,91.39,91.39,99.0,25410.38,3.8,24.5,207,14,-1.1,normal,Keep current rates and staffing,False
+City Hotel,2017-11-11,90.95,90.95,98.56,24152.54,1.6,20.8,206,14,-1.2,normal,Keep current rates and staffing,False
+City Hotel,2017-11-12,87.74,87.74,95.35,21832.87,2.8,29.2,198,14,-0.9,normal,Keep current rates and staffing,False
+City Hotel,2017-11-13,90.53,90.53,98.14,22081.39,2.0,28.2,205,14,-0.9,normal,Keep current rates and staffing,False
+City Hotel,2017-11-14,90.91,90.91,98.52,21820.96,13.0,44.9,205,14,-0.7,normal,Keep current rates and staffing,False
+City Hotel,2017-11-15,90.99,90.99,98.6,21981.67,3.8,29.0,206,14,-0.6,normal,Keep current rates and staffing,False
+City Hotel,2017-11-16,90.06,90.06,97.67,21724.22,9.5,39.1,204,14,-0.7,normal,Keep current rates and staffing,False
+City Hotel,2017-11-17,91.47,91.47,99.09,21751.58,5.2,26.3,207,14,-0.7,normal,Keep current rates and staffing,False
+City Hotel,2017-11-18,91.49,91.49,99.11,21700.65,5.2,26.2,207,14,-0.5,normal,Keep current rates and staffing,False
+City Hotel,2017-11-19,86.72,86.72,94.33,20704.56,20.3,57.3,196,14,-0.5,normal,Keep current rates and staffing,False
+City Hotel,2017-11-20,91.28,91.28,98.89,19692.09,0.6,17.0,206,14,-0.2,normal,Keep current rates and staffing,False
+City Hotel,2017-11-21,90.25,90.25,97.86,18011.68,2.2,11.1,204,14,-0.3,normal,Keep current rates and staffing,False
+City Hotel,2017-11-22,87.63,87.63,95.24,17326.66,18.2,34.3,198,14,-0.7,normal,Keep current rates and staffing,False
+City Hotel,2017-11-23,86.03,86.03,93.64,16876.3,29.0,54.6,194,13,-1.1,normal,Keep current rates and staffing,False
+City Hotel,2017-11-24,87.77,87.77,95.39,17769.93,7.7,12.0,198,14,-1.6,normal,Keep current rates and staffing,False
+City Hotel,2017-11-25,82.77,82.77,90.38,16838.88,11.5,18.7,187,13,-3.0,normal,Keep current rates and staffing,False
+City Hotel,2017-11-26,74.43,74.43,82.04,15086.1,25.3,58.3,168,12,-4.6,normal,Keep current rates and staffing,False
+City Hotel,2017-11-27,78.95,78.95,86.56,16157.68,21.0,51.3,178,12,-6.4,normal,Demand easing: start a targeted offer early,False
+City Hotel,2017-11-28,78.57,78.57,86.18,15461.55,23.3,55.6,178,12,-8.0,normal,Demand easing: start a targeted offer early,False
+City Hotel,2017-11-29,71.68,71.68,79.29,14160.75,26.1,64.1,162,11,-9.8,normal,Demand easing: start a targeted offer early,False
+Resort Hotel,2017-09-01,94.32,93.13,100.0,27872.59,-3.5,20.5,176,12,,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-02,95.41,94.23,100.0,27378.57,-2.5,24.4,178,12,,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-03,94.68,93.5,100.0,26881.29,-2.6,28.8,177,12,,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-04,95.11,93.93,100.0,26367.4,-1.1,33.7,178,12,,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-05,95.12,93.94,100.0,25566.01,-2.7,28.6,178,12,,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-06,95.25,94.07,100.0,23948.52,-2.1,22.4,178,12,,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-07,95.48,94.3,100.0,23885.52,-1.8,21.8,179,12,,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-08,95.48,94.3,100.0,24061.2,-2.4,17.0,179,12,0.9,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-09,95.59,94.41,100.0,24033.18,-1.7,17.3,179,12,0.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-10,93.91,92.72,100.0,22799.51,-1.8,17.5,176,12,0.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-11,94.15,92.97,100.0,22260.77,-2.6,13.4,176,12,0.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-12,94.0,92.82,100.0,21454.2,-1.7,12.4,176,12,-0.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-13,93.41,92.23,99.69,21147.89,1.4,24.3,175,12,-0.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-14,94.01,92.82,100.0,20980.0,-3.3,32.8,176,12,-0.7,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-15,93.68,92.5,99.96,21172.12,-3.1,38.1,175,12,-1.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-16,93.45,92.27,99.74,21235.52,-3.3,35.0,175,12,-1.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-17,93.1,91.92,99.39,20832.55,-4.2,27.5,174,12,-1.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-18,94.3,93.12,100.0,20985.14,2.3,30.5,176,12,-1.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-19,93.94,92.76,100.0,21006.89,-3.9,27.4,176,12,-1.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-20,94.58,93.4,100.0,20973.03,-2.7,32.6,177,12,-0.7,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-21,93.68,92.5,99.97,20952.11,-4.2,31.4,175,12,-0.5,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-22,93.59,92.41,99.88,21088.99,-1.6,35.2,175,12,-0.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-23,93.5,92.32,99.79,20581.32,-4.4,25.0,175,12,0.0,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-24,91.57,90.39,97.85,19575.87,6.0,41.5,171,12,-0.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-25,93.42,92.24,99.7,19859.21,-3.9,32.1,175,12,-0.2,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-26,93.26,92.08,99.55,20081.39,0.2,35.1,174,12,-0.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-27,93.46,92.28,99.74,20606.97,-3.9,30.2,175,12,-0.7,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-28,94.79,93.61,100.0,20334.67,-3.1,31.5,177,12,-0.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-29,93.72,92.54,100.0,20456.87,-4.1,30.8,175,12,-0.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-09-30,94.92,93.74,100.0,20469.26,-3.5,33.0,178,12,-0.2,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-01,92.96,91.78,99.24,17097.89,-2.8,18.9,174,12,0.2,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-02,92.97,91.78,99.25,16732.57,1.0,20.6,174,12,0.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-03,93.12,91.94,99.4,17140.68,-5.3,16.3,174,12,0.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-04,93.48,92.3,99.77,16969.3,-2.2,21.6,175,12,0.5,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-05,93.5,92.32,99.79,16456.31,-1.7,36.2,175,12,0.2,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-06,93.44,92.26,99.73,15781.24,-2.8,28.2,175,12,0.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-07,93.08,91.9,99.36,15366.59,-2.6,29.2,174,12,-0.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-08,91.6,90.42,97.88,15058.36,-3.6,29.1,171,12,-0.8,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-09,88.87,87.69,95.16,14253.16,3.8,37.7,166,12,-1.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-10,89.84,88.66,96.12,14591.13,8.6,46.5,168,12,-1.7,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-11,91.36,90.18,97.65,14811.39,-3.3,24.7,171,12,-2.0,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-12,92.17,90.99,98.46,14860.51,-1.9,27.4,172,12,-2.0,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-13,91.99,90.81,98.27,14695.33,-4.8,23.6,172,12,-2.2,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-14,92.44,91.26,98.72,14970.81,-2.7,26.8,173,12,-2.0,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-15,91.51,90.33,97.8,14911.68,-6.4,19.5,171,12,-1.9,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-16,88.17,86.99,94.46,14510.96,5.3,40.7,165,11,-1.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-17,88.93,87.75,95.22,14557.33,-4.1,28.3,166,12,-1.0,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-18,91.59,90.41,97.88,14955.25,-0.4,31.9,171,12,-0.7,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-19,91.28,90.09,97.56,14788.38,-4.4,28.1,171,12,-0.6,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-20,90.84,89.66,97.13,14991.63,2.6,36.1,170,12,-0.6,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-21,91.83,90.65,98.11,15089.3,-2.3,25.6,172,12,-0.6,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-22,91.17,89.99,97.46,14847.03,-5.1,25.3,170,12,-0.6,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-23,89.16,87.98,95.44,14802.68,3.6,33.4,167,12,-0.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-24,91.56,90.38,97.84,14804.65,0.1,24.5,171,12,0.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-25,91.68,90.5,97.96,14864.46,-4.0,20.8,171,12,0.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-26,90.71,89.53,97.0,14939.65,8.4,35.2,170,12,0.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-27,91.01,89.83,97.3,15079.17,4.9,31.5,170,12,0.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-28,91.58,90.4,97.87,14972.83,-5.7,27.5,171,12,0.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-29,90.19,89.01,96.47,14384.13,0.4,35.6,169,12,0.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-30,91.01,89.83,97.29,14735.5,-4.2,35.7,170,12,0.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-10-31,90.73,89.55,97.02,14372.41,0.9,45.1,170,12,-0.1,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-01,89.42,88.24,95.71,12829.44,1.7,40.9,167,12,-0.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-02,89.64,88.45,95.92,12725.03,-4.5,35.8,168,12,-0.5,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-03,89.83,88.65,96.11,12850.78,-2.1,34.9,168,12,-0.7,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-04,89.86,88.68,96.15,12730.72,-1.0,35.5,168,12,-0.9,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-05,86.64,85.46,92.93,11648.68,9.6,49.5,162,11,-1.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-06,86.42,85.24,92.71,11721.44,7.8,42.6,162,11,-2.2,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-07,87.12,85.94,93.41,11337.22,3.2,32.2,163,11,-2.6,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-08,85.61,84.43,91.9,10872.46,2.7,36.4,160,11,-2.8,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-09,86.02,84.84,92.3,10960.34,1.5,30.5,161,11,-3.2,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-10,87.61,86.43,93.9,11111.94,1.5,28.1,164,11,-3.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-11,87.5,86.32,93.79,11067.23,13.7,50.3,164,11,-3.4,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-12,83.61,82.43,89.9,10149.47,13.6,49.8,156,11,-3.3,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-13,84.58,83.4,90.86,10453.41,3.3,32.6,158,11,-2.9,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-14,85.64,84.46,91.93,10632.98,-2.1,28.8,160,11,-2.6,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-15,84.52,83.34,90.8,10236.31,9.1,45.3,158,11,-2.2,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-16,84.97,83.79,91.26,10561.13,5.8,45.6,159,11,-1.9,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-17,86.51,85.33,92.79,10378.46,-3.9,19.2,162,11,-1.7,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-18,84.79,83.61,91.08,10604.19,-12.0,12.5,159,11,-1.8,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-19,81.46,80.27,87.74,9462.26,8.2,37.7,152,11,-1.6,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-20,80.05,78.87,86.33,9427.51,25.5,88.0,150,10,-2.0,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-21,79.33,78.14,85.61,9394.0,22.6,89.9,148,10,-2.7,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-22,75.68,74.5,81.96,8855.7,19.5,76.7,142,10,-3.8,normal,Keep current rates and staffing,False
+Resort Hotel,2017-11-23,73.04,71.86,79.33,8646.88,17.4,66.6,137,10,-5.4,normal,Demand easing: start a targeted offer early,False
+Resort Hotel,2017-11-24,71.67,70.49,77.96,8786.36,18.2,62.8,134,9,-7.3,normal,Demand easing: start a targeted offer early,False
+Resort Hotel,2017-11-25,73.23,72.04,79.51,8989.74,16.0,54.7,137,10,-8.6,normal,Demand easing: start a targeted offer early,False
+Resort Hotel,2017-11-26,60.26,59.08,66.54,8003.6,25.0,137.7,113,8,-11.3,soft,Run a promotion or package; target direct and repeat guests; reduce staffing,False
+Resort Hotel,2017-11-27,58.66,57.48,64.95,7835.24,16.4,109.3,110,8,-13.7,soft,Run a promotion or package; target direct and repeat guests; reduce staffing,False
+Resort Hotel,2017-11-28,61.52,60.34,67.81,8183.92,13.4,87.3,115,8,-15.4,soft,Run a promotion or package; target direct and repeat guests; reduce staffing,False
+Resort Hotel,2017-11-29,58.26,57.08,64.54,7523.15,26.2,151.8,109,8,-16.6,soft,Run a promotion or package; target direct and repeat guests; reduce staffing,False

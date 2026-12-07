@@ -1,0 +1,10 @@
+.git
+**/__pycache__
+**/*.pyc
+.DS_Store
+outputs/
+models/
+uc1/data/processed/
+tests/
+docs/
+*.md

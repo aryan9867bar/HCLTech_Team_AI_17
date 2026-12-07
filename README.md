@@ -9,270 +9,129 @@
 | HCLTFP2550693           | Harsh Varshney         | m23ma2006@iitj.ac.in | AI Engineer     |
 | HCLTFP2550942           | Kshitiz Budhathoki     | m25cse036@iitj.ac.in | AI Engineer     |
 
-ResortIQ predicts **daily hotel occupancy and revenue for the next 90 days**. It also shows **why** it made each prediction (SHAP), gives a **range** for each value instead of a single number, and turns the forecast into **business recommendations** for staffing, room availability, pricing and promotions.
+ResortIQ predicts **daily occupancy and revenue for the next 90 days** for each hotel, shows **why** (SHAP), gives an **80% range** for every value, and turns the forecast into **actions** for pricing, promotions and staffing. A Streamlit dashboard shows it all and runs in Docker.
 
 ---
 
-## Table of contents
-1. [Problem](#1-problem)
-2. [Goals and non-goals](#2-goals-and-non-goals)
-3. [System flow](#3-system-flow)
-4. [Tech stack](#4-tech-stack)
-5. [Repository structure](#5-repository-structure)
-6. [How to run](#6-how-to-run)
-7. [Data and output contracts](#7-data-and-output-contracts)
-8. [Component design](#8-component-design)
-9. [Results](#9-results)
-10. [Testing and validation](#10-testing-and-validation)
-11. [Deployment (CI/CD)](#11-deployment-cicd)
-12. [Team and contributions](#12-team-and-contributions)
-13. [Data sources](#13-data-sources)
-14. [Failed attempts](#14-failed-attempts)
-15. [Assumptions and limitations](#15-assumptions-and-limitations)
-16. [AI-assistant use](#16-ai-assistant-use)
+## Results (holdout: last 90 days, 2017-06-03 to 2017-08-31)
+
+| Model | Occupancy WAPE | Occupancy RMSE | Revenue WAPE | Revenue RMSE (EUR) |
+|---|---|---|---|---|
+| Seasonal naive (baseline) | **3.8%** | 6.2 | 13.9% | 4,548 |
+| **Random Forest (selected)** | 4.7% | **5.1** | **6.6%** | **2,237** |
+| LightGBM | 6.0% | 6.5 | 7.3% | 2,506 |
+| LightGBM + booking pace *(what-if)* | 3.6% | 4.1 | 7.4% | 2,558 |
+
+- **Random Forest is selected** because it has the lowest average WAPE across both targets. It **halves the revenue error** compared with the baseline (13.9% → 6.6%) and makes fewer large occupancy misses (lower RMSE).
+- In summer the baseline is slightly better on occupancy WAPE: the hotels are near full both years, so "same week last year" is very strong.
+- **Booking pace** (rooms already booked 90 days ahead) gives the best occupancy score, but the dataset stops at 2017-08-31, so it cannot be used for the real forecast. With a live booking feed it would be the next improvement.
+- **80% prediction intervals** contain 80.6% (occupancy) and 80.0% (revenue) of actual holdout values, so they are well calibrated.
+
+**Forecast (2017-09-01 to 2017-11-29):** City Hotel averages 92.4% occupancy with €2.28M revenue; Resort Hotel averages 88.8% with €1.44M.
+
+**Key findings from the data (EDA, `outputs/eda/`):**
+- Demand is strongly seasonal: about 96% occupancy in summer vs about 46% in January; weekends add 3–8 points.
+- Both hotels grew in 2017: City +9.2 pts occupancy and +27% revenue (Jan–Aug vs 2016), Resort +5.9 pts and +19%.
+- Cancellations are high (City 41.9%, Resort 28.0%) and rise with lead time: City 12% for short-lead bookings vs 71% for the longest.
+- Price follows season: Resort ADR is about €177 in August vs about €50 in winter.
+
+**Recommendations (next 90 days, judged against each hotel's own history):** City has 7 sell-out-risk days and 11 peak days, so raise rates and close discount channels on those dates. Resort is mostly normal, with 4 soft days that need a promotion. Staffing peaks at 15 (City) and 12 (Resort) housekeepers.
 
 ---
 
-## 1. Problem
-Resort managers struggle to predict future occupancy and revenue. Poor forecasts lead to lost revenue from underpricing, extra staffing costs, rooms allocated to the wrong places and inefficient planning.
-
-ResortIQ answers one question for each property: **"How full will we be, and how much will we earn, on each of the next 90 days, and what should we do about it?"**
-
-## 2. Goals and non-goals
-**Goals**
-1. Forecast daily occupancy and revenue for the next 90 days.
-2. Compare **Random Forest** and **LightGBM** against a seasonal-naive baseline and select the best model.
-3. Explain predictions with **SHAP**.
-4. Show **prediction intervals** (lower and upper range) instead of single guaranteed values.
-5. Generate **rule-based business recommendations**.
-
-**Non-goals**
-- Real-time dynamic pricing
-- Prediction for individual guests
-- Integration with live property management systems
-
-## 3. System flow
-
-```mermaid
-flowchart TD
-    A[Historical hotel data<br/>bookings, revenue, calendar] --> B[Data cleaning<br/>missing values, duplicates, outliers]
-    B --> C[EDA<br/>trends, seasonality, occupancy, revenue]
-    C --> D[Feature creation<br/>weekends, holidays, lags, rolling means]
-    D --> E[Time-based split<br/>train on the past, validate on recent]
-    E --> F[Random Forest<br/>bagged decision trees]
-    E --> G[LightGBM<br/>gradient-boosted trees]
-    F --> H[Model evaluation + selection<br/>MAE, RMSE, WAPE vs baseline]
-    G --> H
-    H --> I[90-day forecast<br/>best model]
-    I --> J[SHAP explanations<br/>key drivers]
-    I --> K[Prediction intervals<br/>lower / upper range]
-    I --> L[Business recommendations<br/>rule-based]
-    J --> M[Streamlit application<br/>forecast, model comparison, SHAP, intervals, advice]
-    K --> M
-    L --> M
-
-    subgraph Delivery pipeline
-      N[GitHub push] --> O[CI/CD - GitHub Actions<br/>test, lint, build] --> P[Docker image<br/>app + trained model] --> Q[GCP deploy<br/>Cloud Run + Artifact Registry]
-    end
-    Q -. hosts .-> M
-```
-
-## 4. Tech stack
-
-| Layer | Technology | Why we use it |
-|---|---|---|
-| Language | Python | One language for data, ML and UI |
-| Data processing | Pandas, NumPy | Clean and transform booking data |
-| Visualization | Matplotlib, Plotly | EDA plots and interactive forecast charts |
-| Machine learning | Scikit-learn, LightGBM | Random Forest, LightGBM and evaluation metrics |
-| Explainability | SHAP | Shows which factors drive each prediction |
-| Dashboard | Streamlit | Interactive interface for hotel managers |
-| Data storage | CSV, Parquet | Simple, fast storage for datasets and forecasts |
-| Containerization | Docker | Same image runs locally and on GCP |
-| Cloud | GCP: Cloud Run, Artifact Registry | Hosts the containerized application |
-| CI/CD | GitHub Actions | Tests, builds and deploys on every push |
-| Version control | Git, GitHub | Team collaboration and submission |
-
-## 5. Repository structure
-
-One folder per member; each folder has its own README with details.
-
-```
-HCLTech_Team_AI_17/
-├── data/raw/hotels.csv            # raw booking data (not modified)
-├── kshitiz_preprocessing/         # Kshitiz: load, profile, clean, daily series
-│   ├── config.py                  #   shared paths + HORIZON_DAYS
-│   ├── data.py                    #   load_data, profile_data, clean_bookings
-│   ├── daily.py                   #   build_daily_series, capacity, occupancy, time split
-│   └── docs/                      #   DATA_DECISIONS.md + preprocessing report (PDF)
-├── sushantak_features/            # Sushantak: calendar, holiday, lag, booking features
-│   ├── features.py
-│   ├── FEATURES.md
-│   └── tests/test_features.py     #   includes the no-future-leakage test
-├── harsh_model/                   # Harsh: seasonal-naive baseline; RF + LightGBM (Phase 2)
-│   └── baseline.py
-├── aryan_evaluation/              # Aryan: metrics, intervals, output validation;
-│   ├── metrics.py                 #   SHAP, recommendations, Streamlit, Docker (Phase 2)
-│   └── validate.py
-├── train.py                       # runs the whole pipeline end to end
-├── outputs/                       # forecast.csv, metrics.json, backtest.csv, ...
-├── requirements.txt
-└── conftest.py                    # lets pytest import the module folders
-```
-
-## 6. How to run
-
-**Prerequisites:** Python 3.11, Git. Docker only if you want to run the container.
+## How to run
 
 ```bash
-# 1. Clone and install
-git clone https://github.com/aryan9867bar/HCLTech_Team_AI_17.git
-cd HCLTech_Team_AI_17
 conda create -n hcltech python=3.11 -y
 conda activate hcltech
-pip install -r requirements.txt
+pip install -r requirements.txt          # on macOS, LightGBM also needs: conda install -c conda-forge llvm-openmp
 
-# 2. Run the pipeline: clean -> daily series -> backtest -> 90-day forecast
-python train.py
-
-# 3. Build the feature table
-python -m sushantak_features.features
-
-# 4. Run the tests
-pytest -q
+python train.py                          # data -> features -> backtest -> forecast -> SHAP -> recommendations (~15 s)
+python -m resortiq.eda                   # EDA charts -> outputs/eda/
+pytest -q                                # 8 tests, including the no-leakage test
+streamlit run app.py                     # dashboard at http://localhost:8501
 ```
 
-Dashboard and Docker instructions will be added in Phase 2.
+**Docker**
+```bash
+docker build -t resortiq .               # trains the model inside the image
+docker run -p 8080:8080 resortiq         # open http://localhost:8080
+```
 
-## 7. Data and output contracts
+---
 
-**Input:** `data/raw/hotels.csv`, 119,390 hotel bookings for two hotels (City Hotel and Resort Hotel), arrivals from 2015-07-01 to 2017-08-31.
+## Pipeline
 
-**Forecast output** (`outputs/forecast.csv`), one row per hotel per day:
+```mermaid
+flowchart LR
+    A[uc1/data/raw/hotels.csv] --> B[uc1/preprocessing<br/>clean + daily series]
+    B --> C[features.py<br/>calendar, holidays, lags, booking stats]
+    C --> D[Backtest last 90 days<br/>naive vs RF vs LightGBM]
+    D --> E[Best model<br/>retrain on all history]
+    E --> F[90-day forecast<br/>+ 80% intervals]
+    F --> G[SHAP drivers]
+    F --> H[Recommendations]
+    G --> I[Streamlit dashboard]
+    H --> I
+```
 
-| Column | Meaning |
-|---|---|
-| `date` | Forecast date |
-| `hotel` | City Hotel or Resort Hotel |
-| `predicted_occupancy` | Predicted occupancy (% of estimated capacity) |
-| `occupancy_lower` | Lower end of the 80% occupancy range |
-| `occupancy_upper` | Upper end of the 80% occupancy range |
-| `predicted_revenue` | Predicted room revenue (EUR) |
-| `revenue_lower` | Lower end of the 80% revenue range |
-| `revenue_upper` | Upper end of the 80% revenue range |
-| `model_name` | Model that produced the forecast |
-
-Other outputs: `metrics.json` (backtest scores), `backtest.csv` (actual vs predicted), `daily_history.csv` (clean daily series), `data_report.json` (data profile + cleaning log).
-
-## 8. Component design
-
-### 8.1 Data cleaning and EDA — `kshitiz_preprocessing/`
-Six logged rules: drop exact duplicates, fill missing `children`, drop zero-guest and zero-night bookings, drop ADR below 0 or above 1,000, and fill unrecorded ADR with the hotel–month median. 119,390 bookings become 86,637. Bookings are then expanded into nights to give daily occupied rooms and revenue per hotel. Full reasoning: [DATA_DECISIONS.md](kshitiz_preprocessing/docs/DATA_DECISIONS.md).
-
-### 8.2 Feature engineering — `sushantak_features/`
-- **Calendar:** day of week, weekend night, month, week and day of year, peak season.
-- **Holidays:** Portuguese holiday flag, days to and since a holiday, and holidays in the main guest countries.
-- **Lags:** same weekday last year (357, 364 and 371 days back), the week around it, the recent 28-day level and its year-over-year trend.
-- **Booking behaviour:** recent cancellation rate and lead time.
-- **No leakage:** every feature for a night uses only data known 90 days before it, so there are no 7- or 14-day lags. A test proves this. Details: [FEATURES.md](sushantak_features/FEATURES.md).
-
-### 8.3 Models and evaluation — `harsh_model/`, `aryan_evaluation/`
-- **Baseline:** seasonal naive, where each day copies the same weekday 52 weeks earlier.
-- **Phase 2:** **Random Forest** and **LightGBM**, which must beat the baseline.
-- Data is split **by time**: the last 90 days are the holdout.
-- All models are scored on the same holdout with **WAPE, MAPE and RMSE**.
-
-### 8.4 Forecasting and uncertainty
-- The selected model predicts occupancy and revenue for the next 90 days.
-- Prediction intervals come from backtest errors (per-hotel residual quantiles, 10th–90th) and appear as a lower and upper range.
-
-### 8.5 Explainability
-SHAP values show the **global drivers** (seasonality, weekends, past demand) and the **reasons behind each day's forecast**.
-
-### 8.6 Business recommendations
-Predefined rules read the forecast and produce suggestions:
-
-| Condition | Recommendation |
-|---|---|
-| High forecast occupancy | Review staffing and room availability |
-| Low forecast occupancy | Consider promotional campaigns |
-| Rising seasonal demand | Prepare operational resources in advance |
-
-## 9. Results
-
-**Phase 1 baseline** (seasonal naive; holdout 2017-06-03 to 2017-08-31):
-
-| Target | Hotel | WAPE | MAPE | RMSE |
-|---|---|---|---|---|
-| Occupancy | City Hotel | 14.5% | 15.5% | 16.3 |
-| Occupancy | Resort Hotel | 3.4% | 3.4% | 4.3 |
-| **Occupancy** | **Both** | **8.6%** | 9.4% | 11.9 |
-| **Revenue** | **Both** | **15.8%** | 16.4% | 5,014 |
-
-**Phase 2** (fill in after the final run):
-
-| Model | Target | MAE | RMSE | WAPE |
-|---|---|---|---|---|
-| Random Forest | Occupancy | | | |
-| LightGBM | Occupancy | | | |
-| Random Forest | Revenue | | | |
-| LightGBM | Revenue | | | |
-
-**Selected model:** _TBD_ · **Interval coverage on validation:** _TBD %_ · **Top 3 SHAP drivers:** _TBD_
-
-## 10. Testing and validation
-- [x] No future data appears in any training feature (`test_no_future_leakage`).
-- [x] The time-based validation split has no overlap with training.
-- [x] WAPE matches a manual calculation on a sample (City Hotel occupancy: 14.49%).
-- [ ] Random Forest and LightGBM are scored on the same validation period.
-- [ ] Prediction intervals contain most actual values in the validation period (baseline: occupancy 77%, revenue 83%).
-- [x] Forecast output checks: occupancy within 0–100%, revenue never negative, no NaN, 90 days per hotel (`validate_forecast`).
-- [ ] The Docker image runs locally before every cloud deployment.
-
-## 11. Deployment (CI/CD)
-Every push to `main` triggers GitHub Actions, which:
-1. Runs lint and tests
-2. Builds the Docker image (app + trained model)
-3. Pushes the image to **GCP Artifact Registry**
-4. Deploys the container to **Cloud Run**
-
-**Live app:** _add Cloud Run URL here_
-
-## 12. Team and contributions
-Each member owns their module end to end.
-
-| Member | Folder | Responsibilities |
+| Step | Code | What it does |
 |---|---|---|
-| **Kshitiz Budhathoki** | `kshitiz_preprocessing/` | Load booking data; clean missing values, duplicates, invalid records and outliers; build the daily series; run EDA |
-| **Sushantak Parashar Jha** | `sushantak_features/` | Build calendar, holiday, lag and booking features; keep everything free of leakage |
-| **Harsh Varshney** | `harsh_model/` | Baseline; train and tune Random Forest and LightGBM; select the final model |
-| **Aryan Baranwal** | `aryan_evaluation/`, `train.py` | WAPE, MAPE and RMSE evaluation, prediction intervals, output validation, SHAP and recommendations; Streamlit app, Docker, GCP and CI/CD |
+| 1. Data | `uc1/preprocessing/` → `resortiq/data.py` | Cleaning rules (documented in [uc1/DATA_LOG.md](uc1/DATA_LOG.md)), then one row per hotel per night |
+| 2. Occupancy | `resortiq/daily.py` | Capacity = most rooms ever sold in one night; time-based split |
+| 3. Features | `resortiq/features.py` | 27 features, each known **90 days ahead** (no leakage) |
+| 4. Models | `resortiq/models.py` | Seasonal naive, Random Forest, LightGBM (one global model per target) |
+| 5. Evaluation | `resortiq/evaluate.py` | WAPE, MAPE, MAE, RMSE; residual-quantile intervals; output checks |
+| 6. Explain | `resortiq/explain.py` | SHAP global importance and top 3 drivers per day |
+| 7. Recommend | `resortiq/recommend.py` | Demand tier per day vs each hotel's own history; pricing, promotion and staffing actions |
+| EDA | `resortiq/eda.py` | Trend, seasonality, weekday, cancellation and ADR charts |
+| Dashboard | `app.py` | Forecast charts, actions, SHAP, model comparison, EDA |
 
-**Contribution summaries** (3 sentences each, fill in at the end):
-- **Kshitiz:** _…_
-- **Sushantak:** _…_
-- **Harsh:** _…_
-- **Aryan:** _…_
+A full explanation of every decision, with likely questions and answers, is in [docs/EXPLAINED.md](docs/EXPLAINED.md).
 
-## 13. Data sources
+---
 
-| Dataset | Source / URL | Downloaded on | Notes |
-|---|---|---|---|
-| `data/raw/hotels.csv` | _add source_ | _add date_ | 119,390 bookings, 32 columns, two hotels in Portugal |
+## Repository structure
 
-## 14. Failed attempts
-> Log these as they happen, not at the end.
+```
+├── uc1/
+│   ├── preprocessing/       # profile, clean, build daily series, calendar features
+│   ├── data/raw/hotels.csv  # source data (CC BY 4.0)
+│   ├── data/processed/      # outputs of the preprocessing scripts
+│   ├── DATA_LOG.md          # every data decision and why
+│   └── data/source_register.csv
+├── resortiq/                # modelling package (config, data, daily, features, models, evaluate, explain, recommend, eda)
+├── tests/test_pipeline.py
+├── outputs/                 # forecast.csv, model_comparison.csv, metrics.json, shap_*.csv, recommendations*.csv, eda/
+├── docs/EXPLAINED.md
+├── train.py                 # runs the whole pipeline
+├── app.py                   # Streamlit dashboard
+├── Dockerfile
+└── requirements.txt
+```
 
-| Time | What we tried | Why it failed | What we did instead |
-|---|---|---|---|
-| | | | |
+## Forecast output (`outputs/forecast.csv`)
 
-## 15. Assumptions and limitations
-- Forecasts are daily per hotel; guest-level behaviour is out of scope.
-- **Room capacity is estimated:** the data has no room inventory, so each hotel's capacity is the most rooms ever occupied on one night (City 216, Resort 184).
-- **Duplicates:** 31,994 identical rows were dropped because there is no booking ID. Some may be genuine group bookings.
+`date, hotel, predicted_occupancy, occupancy_lower, occupancy_upper, predicted_revenue, revenue_lower, revenue_upper, model_name`. Occupancy is a % of estimated capacity; revenue is room revenue in EUR.
+
+## Testing and validation
+- [x] No future data in any feature (`test_no_future_leakage`).
+- [x] Time-based split with no overlap.
+- [x] Metrics match a hand calculation.
+- [x] All models scored on the same holdout.
+- [x] Prediction intervals cover about 80% of holdout values.
+- [x] Forecast checks: occupancy 0–100%, revenue ≥ 0, no NaN, 90 days per hotel.
+- [x] Docker image builds and runs locally.
+
+## Data source
+*Hotel Booking Demand* (Antonio, Almeida & Nunes, 2019, *Data in Brief* 22:41–49), CC BY 4.0. 119,390 bookings for two hotels in Portugal, arrivals 2015-07-01 to 2017-08-31. Used as a stand-in for GRI, since no organiser data was provided. Details: [uc1/data/source_register.csv](uc1/data/source_register.csv).
+
+## Assumptions and limitations
+- **Room capacity is estimated** as the most rooms ever sold in one night (City 226, Resort 187): the data has no room inventory.
+- **Two hotels, 2015–2017, normal hotel bookings** (no timeshare or Resort Tokens), so this demonstrates the method rather than GRI's real numbers.
+- **About one year of training rows per hotel**, because the first year is needed as "last year" input.
 - Recommendations are rule-based suggestions for a manager to review, not automatic actions.
-- Prediction intervals assume future errors look like validation errors.
+- Intervals assume future errors look like the holdout errors (summer).
 
-## 16. AI-assistant use
-_Describe which AI tools were used, for what (for example code scaffolding, documentation), and how the output was checked (tests, manual review, comparison with a hand calculation)._
+## Next steps
+GCP deployment (Cloud Run + Artifact Registry), CI/CD with GitHub Actions, weekly retraining, and a live booking-pace feed.

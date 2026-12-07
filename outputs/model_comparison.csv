@@ -1,0 +1,25 @@
+model,target,hotel,WAPE,MAPE,MAE,RMSE
+seasonal_naive,occupancy,All,3.83,3.91,3.65,6.2
+seasonal_naive,occupancy,City Hotel,5.35,5.45,5.1,8.19
+seasonal_naive,occupancy,Resort Hotel,2.3,2.36,2.19,3.12
+seasonal_naive,revenue,All,13.92,14.27,3942.5,4547.9
+seasonal_naive,revenue,City Hotel,15.37,15.29,4309.54,5061.63
+seasonal_naive,revenue,Resort Hotel,12.51,13.26,3575.46,3968.2
+random_forest,occupancy,All,4.72,4.67,4.5,5.07
+random_forest,occupancy,City Hotel,5.38,5.32,5.13,5.69
+random_forest,occupancy,Resort Hotel,4.06,4.02,3.86,4.37
+random_forest,revenue,All,6.6,6.79,1868.03,2236.66
+random_forest,revenue,City Hotel,7.25,7.29,2033.93,2438.9
+random_forest,revenue,Resort Hotel,5.95,6.29,1702.13,2014.22
+lightgbm,occupancy,All,5.96,5.9,5.68,6.47
+lightgbm,occupancy,City Hotel,6.77,6.7,6.46,7.22
+lightgbm,occupancy,Resort Hotel,5.14,5.1,4.9,5.62
+lightgbm,revenue,All,7.26,7.69,2055.14,2505.74
+lightgbm,revenue,City Hotel,8.57,8.64,2403.23,2808.21
+lightgbm,revenue,Resort Hotel,5.97,6.74,1707.05,2161.35
+lightgbm_with_pace,occupancy,All,3.57,3.57,3.4,4.1
+lightgbm_with_pace,occupancy,City Hotel,4.16,4.15,3.96,4.62
+lightgbm_with_pace,occupancy,Resort Hotel,2.98,3.0,2.84,3.5
+lightgbm_with_pace,revenue,All,7.41,7.87,2098.78,2558.07
+lightgbm_with_pace,revenue,City Hotel,8.46,8.55,2373.25,2818.24
+lightgbm_with_pace,revenue,Resort Hotel,6.38,7.19,1824.31,2268.25

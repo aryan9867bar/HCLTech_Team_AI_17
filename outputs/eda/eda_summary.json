@@ -1,0 +1,131 @@
+{
+  "charts": [
+    "1_trend.png",
+    "2_seasonality_month.png",
+    "3_weekday.png",
+    "4_cancellation_by_lead_time.png",
+    "5_adr_by_month.png"
+  ],
+  "occupancy_by_month_pct": {
+    "City Hotel": {
+      "Jan": 46.6,
+      "Feb": 66.1,
+      "Mar": 85.7,
+      "Apr": 90.2,
+      "May": 91.4,
+      "Jun": 89.5,
+      "Jul": 95.1,
+      "Aug": 96.6,
+      "Sep": 92.2,
+      "Oct": 85.5,
+      "Nov": 58.7,
+      "Dec": 48.3
+    },
+    "Resort Hotel": {
+      "Jan": 45.1,
+      "Feb": 62.8,
+      "Mar": 80.6,
+      "Apr": 85.3,
+      "May": 92.3,
+      "Jun": 94.6,
+      "Jul": 95.7,
+      "Aug": 96.5,
+      "Sep": 96.6,
+      "Oct": 88.2,
+      "Nov": 65.5,
+      "Dec": 50.9
+    }
+  },
+  "occupancy_by_weekday_pct": {
+    "City Hotel": {
+      "Mon": 77.2,
+      "Tue": 78.0,
+      "Wed": 78.8,
+      "Thu": 79.1,
+      "Fri": 81.5,
+      "Sat": 81.9,
+      "Sun": 73.7
+    },
+    "Resort Hotel": {
+      "Mon": 78.0,
+      "Tue": 79.6,
+      "Wed": 80.5,
+      "Thu": 81.2,
+      "Fri": 82.2,
+      "Sat": 86.1,
+      "Sun": 76.3
+    }
+  },
+  "adr_by_month_eur": {
+    "City Hotel": {
+      "Jan": 83.1,
+      "Feb": 86.8,
+      "Mar": 89.7,
+      "Apr": 111.3,
+      "May": 121.5,
+      "Jun": 119.2,
+      "Jul": 119.3,
+      "Aug": 126.8,
+      "Sep": 119.8,
+      "Oct": 103.4,
+      "Nov": 84.7,
+      "Dec": 83.8
+    },
+    "Resort Hotel": {
+      "Jan": 53.2,
+      "Feb": 52.5,
+      "Mar": 56.5,
+      "Apr": 75.3,
+      "May": 75.0,
+      "Jun": 102.1,
+      "Jul": 148.6,
+      "Aug": 177.0,
+      "Sep": 93.9,
+      "Oct": 64.3,
+      "Nov": 49.9,
+      "Dec": 60.0
+    }
+  },
+  "cancel_rate_by_lead_time_pct": {
+    "City Hotel": {
+      "0\u20137": 12.3,
+      "8\u201330": 31.0,
+      "31\u201390": 40.0,
+      "91\u2013180": 48.0,
+      "181\u2013365": 62.8,
+      "365+": 71.1
+    },
+    "Resort Hotel": {
+      "0\u20137": 6.6,
+      "8\u201330": 22.1,
+      "31\u201390": 32.7,
+      "91\u2013180": 37.6,
+      "181\u2013365": 41.3,
+      "365+": 46.9
+    }
+  },
+  "cancel_rate_overall_pct": {
+    "City Hotel": 41.9,
+    "Resort Hotel": 28.0
+  },
+  "non_refundable_cancel_rate_pct": 99.4,
+  "jan_aug_2016_vs_2017": {
+    "occupancy_2016": {
+      "City Hotel": 78.2,
+      "Resort Hotel": 78.8
+    },
+    "occupancy_2017": {
+      "City Hotel": 87.4,
+      "Resort Hotel": 84.7
+    },
+    "revenue_2016": {
+      "City Hotel": 4446200.4,
+      "Resort Hotel": 3477258.1
+    },
+    "revenue_2017": {
+      "City Hotel": 5632580.4,
+      "Resort Hotel": 4121425.7
+    }
+  },
+  "anomaly": "City Hotel Jul\u2013Aug 2015 is incompletely recorded (~33 rooms/night vs ~215 in later summers), so the City series starts 2015-09-15."
+}
