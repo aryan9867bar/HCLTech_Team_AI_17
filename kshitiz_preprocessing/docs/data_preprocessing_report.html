@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ResortIQ — Data Preprocessing Report</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2933; font-size: 10.5pt; line-height: 1.5; max-width: 820px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 22pt; margin: 0 0 2px; color: #102a43; }
+  h2 { font-size: 14pt; color: #102a43; border-bottom: 2px solid #d9e2ec; padding-bottom: 3px; margin-top: 26px; break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #243b53; margin: 16px 0 4px; break-after: avoid; }
+  .sub { color: #52606d; margin: 0 0 14px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid #cbd2d9; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #f0f4f8; }
+  td.n { text-align: right; white-space: nowrap; }
+  pre { background: #f5f7fa; border: 1px solid #d9e2ec; border-radius: 4px; padding: 8px 10px; font-size: 8.6pt; line-height: 1.4; overflow-x: auto; white-space: pre-wrap; break-inside: avoid; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9pt; }
+  .step { border: 1px solid #d9e2ec; border-radius: 6px; padding: 4px 14px 8px; margin: 12px 0; break-inside: avoid-page; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pro, .con { border-radius: 4px; padding: 4px 10px; font-size: 9.5pt; }
+  .pro { background: #effcf6; border-left: 3px solid #3ebd93; }
+  .con { background: #fff5f5; border-left: 3px solid #e66a6a; }
+  .pro ul, .con ul { margin: 4px 0; padding-left: 18px; }
+  .k { font-weight: 600; color: #334e68; }
+  .note { background: #fffbea; border-left: 3px solid #f0b429; padding: 6px 10px; font-size: 9.5pt; margin: 8px 0; }
+  .toc li { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<h1>ResortIQ — Data Preprocessing Report</h1>
+<p class="sub">Team AI_17 · Use Case 1: Intelligent Occupancy &amp; Revenue Prediction · Phase 1</p>
+
+<h2>1. Summary</h2>
+<p>The raw data is 119,390 hotel booking records for two hotels (City Hotel and Resort Hotel), with arrivals from 1 July 2015 to 31 August 2017. The forecasting task needs <b>one row per hotel per night</b> with occupancy and revenue, so preprocessing has two jobs:</p>
+<ol>
+  <li><b>Clean the bookings:</b> remove or repair records that are duplicated, impossible or incomplete.</li>
+  <li><b>Reshape bookings into a daily time series:</b> expand each stay into the nights it covers, then add them up per day.</li>
+</ol>
+<table>
+  <tr><th>Stage</th><th>Rows</th><th>Code</th></tr>
+  <tr><td>Raw bookings</td><td class="n">119,390</td><td><code>load_data()</code></td></tr>
+  <tr><td>Clean bookings</td><td class="n">86,637</td><td><code>clean_bookings()</code></td></tr>
+  <tr><td>Daily series (2 hotels × 779 days)</td><td class="n">1,558</td><td><code>build_daily_series()</code></td></tr>
+  <tr><td>Training / holdout split</td><td class="n">1,378 / 180</td><td><code>split_holdout()</code></td></tr>
+</table>
+<p>Every rule is applied in code (<code>kshitiz_preprocessing/data.py</code>, <code>kshitiz_preprocessing/daily.py</code>) and logged with its row count to <code>outputs/data_report.json</code>, so the whole process can be repeated and audited.</p>
+
+<h3>Contents</h3>
+<ol class="toc">
+  <li>Summary</li>
+  <li>Design principles</li>
+  <li>Step 1 — Loading the data</li>
+  <li>Step 2 — Profiling data quality</li>
+  <li>Step 3 — Cleaning rules (six rules)</li>
+  <li>Step 4 — Bookings to a daily series</li>
+  <li>Step 5 — Trimming incomplete edges</li>
+  <li>Step 6 — Room capacity and occupancy %</li>
+  <li>Step 7 — Time-based train/holdout split</li>
+  <li>Configuration</li>
+  <li>Known limitations and next steps</li>
+  <li>How to run</li>
+</ol>
+
+<h2>2. Design principles</h2>
+<table>
+  <tr><th>Principle</th><th>How it shows up in the code</th><th>Why it matters</th></tr>
+  <tr><td>Functions, not notebook cells</td><td>Each step is a function with a docstring: <code>load_data</code>, <code>profile_data</code>, <code>clean_bookings</code>, <code>build_daily_series</code>, <code>estimate_capacity</code>, <code>add_occupancy</code>, <code>split_holdout</code>.</td><td>Reusable by the feature, model and dashboard modules; testable; matches the "strong candidate" criteria.</td></tr>
+  <tr><td>Every decision is logged</td><td><code>clean_bookings</code> returns a log of rule, rows affected and reason.</td><td>Evaluators and teammates can see exactly what changed and why.</td></tr>
+  <tr><td>Settings in one place</td><td><code>kshitiz_preprocessing/config.py</code> holds paths, thresholds and the warm-up length.</td><td>A threshold changes in one line, not across files.</td></tr>
+  <tr><td>Fail loudly</td><td>Missing columns raise <code>ValueError</code>; ADR still missing after imputation raises an error.</td><td>Bad data stops the run instead of silently producing a bad forecast.</td></tr>
+  <tr><td>No future leakage</td><td>Capacity for the backtest is estimated on training days only; the split is by date.</td><td>Backtest accuracy reflects real forecasting conditions.</td></tr>
+</table>
+
+<h2>3. Step 1 — Loading the data</h2>
+<div class="step">
+<p><span class="k">What:</span> Read <code>data/raw/hotels.csv</code>, check that the required columns exist, and derive two columns: <code>arrival_date</code> (a real date) and <code>nights</code> (length of stay).</p>
+<p><span class="k">Why:</span> The raw file stores the arrival date as three separate columns, with the month as text ("July"). A real date is needed to place each stay on a calendar. <code>nights</code> is needed to know how many nights each booking occupies a room.</p>
+<p><span class="k">When:</span> The first step of every run, before anything else.</p>
+<pre><code>def load_data(path=config.RAW_DATA) -&gt; pd.DataFrame:
+    df = pd.read_csv(path)
+    missing = set(REQUIRED_COLUMNS) - set(df.columns)
+    if missing:
+        raise ValueError(f"Input data is missing columns: {sorted(missing)}")
+
+    df["arrival_date"] = pd.to_datetime(dict(
+        year=df["arrival_date_year"],
+        month=df["arrival_date_month"].map(MONTHS),
+        day=df["arrival_date_day_of_month"],
+    ))
+    df["nights"] = df["stays_in_weekend_nights"] + df["stays_in_week_nights"]
+    return df</code></pre>
+<p><span class="k">Alternatives:</span> parse dates with string concatenation (<code>pd.to_datetime(year + "-" + month + "-" + day)</code>); use <code>arrival_date_week_number</code>; read with an explicit <code>dtype</code> schema.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>Explicit month map: no locale or format guessing.</li><li>Schema check gives a clear error if the file changes.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>Loads the whole file into memory (fine at 119k rows; for millions, read in chunks or use Parquet).</li><li>Only required columns are checked, not their types.</li></ul></div>
+</div>
+</div>
+
+<h2>4. Step 2 — Profiling data quality</h2>
+<div class="step">
+<p><span class="k">What:</span> Measure data quality <i>before</i> changing anything, and save the result.</p>
+<p><span class="k">Why:</span> Cleaning rules should come from evidence. The profile shows which problems exist and how big they are, and it is the "before" picture for the readout.</p>
+<p><span class="k">When:</span> Right after loading, on the untouched data.</p>
+<table>
+  <tr><th>Check</th><th>Result</th><th>Action taken</th></tr>
+  <tr><td>Rows / hotels</td><td>119,390 (City 79,330, Resort 40,060)</td><td>—</td></tr>
+  <tr><td>Arrival dates</td><td>2015-07-01 to 2017-08-31</td><td>—</td></tr>
+  <tr><td>Missing <code>children</code></td><td class="n">4</td><td>Filled with 0 (rule 2)</td></tr>
+  <tr><td>Missing <code>country</code> / <code>agent</code> / <code>company</code></td><td>488 / 16,340 / 112,593</td><td>Left as is: not used by the forecast</td></tr>
+  <tr><td>Exact duplicate rows</td><td class="n">31,994</td><td>Dropped (rule 1)</td></tr>
+  <tr><td>Cancellation rate</td><td>37%</td><td>Cancelled bookings excluded from occupancy (step 4)</td></tr>
+  <tr><td>Zero-night / zero-guest bookings</td><td>715 / 180</td><td>Dropped (rules 3, 4)</td></tr>
+  <tr><td>Negative ADR / ADR above 1,000</td><td>1 / 1 (5,400)</td><td>Dropped (rule 5)</td></tr>
+</table>
+<pre><code>def profile_data(df: pd.DataFrame) -&gt; dict:
+    missing = df.isna().sum()
+    guests = df[["adults", "children", "babies"]].fillna(0).sum(axis=1)
+    return {
+        "rows": int(len(df)),
+        "exact_duplicates": int(df.duplicated().sum()),
+        "cancellation_rate": round(float(df["is_canceled"].mean()), 4),
+        "zero_night_bookings": int((df["nights"] == 0).sum()),
+        "zero_guest_bookings": int((guests == 0).sum()),
+        "negative_adr": int((df["adr"] &lt; 0).sum()),
+        ...
+    }</code></pre>
+<p><span class="k">Alternatives:</span> an automatic profiling report (ydata-profiling); a validation library (Great Expectations, pandera).</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>No extra dependencies; fast.</li><li>Checks are targeted at this use case.</li><li>Output is JSON, so the dashboard can show it.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>Only covers the checks we thought of; a profiling library might reveal more.</li><li>Not a reusable validation contract like pandera.</li></ul></div>
+</div>
+</div>
+
+<h2>5. Step 3 — Cleaning rules</h2>
+<p>All six rules live in <code>clean_bookings()</code>. Each one calls <code>record(rule, rows, reason)</code>, so the function returns both the clean data and an audit log.</p>
+<table>
+  <tr><th>#</th><th>Rule</th><th class="n">Rows</th></tr>
+  <tr><td>1</td><td>Drop exact duplicates</td><td class="n">31,994</td></tr>
+  <tr><td>2</td><td>Fill missing <code>children</code> with 0</td><td class="n">4</td></tr>
+  <tr><td>3</td><td>Drop bookings with 0 guests</td><td class="n">166</td></tr>
+  <tr><td>4</td><td>Drop bookings with 0 nights</td><td class="n">591</td></tr>
+  <tr><td>5</td><td>Drop ADR &lt; 0 or &gt; 1,000</td><td class="n">2</td></tr>
+  <tr><td>6</td><td>Fill missing ADR with the hotel–month median</td><td class="n">432</td></tr>
+</table>
+<p class="note">Rules run in this order, so later counts are measured after earlier rules. For example, 180 zero-guest rows existed in the raw data, but 14 were already removed as duplicates, leaving 166.</p>
+
+<div class="step">
+<h3>Rule 1 — Drop exact duplicates (31,994 rows)</h3>
+<p><span class="k">Why:</span> The dataset has no booking ID, so two identical rows cannot be told apart. If they are double entries, keeping them inflates occupancy and revenue.</p>
+<p><span class="k">When:</span> First, so later rule counts are not inflated by copies.</p>
+<pre><code>n = df.duplicated().sum()
+df = df.drop_duplicates()</code></pre>
+<p><span class="k">Alternatives:</span> (a) keep all rows, treating them as separate group bookings; (b) drop duplicates only among non-cancelled bookings; (c) dedupe on a subset of key columns.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>Simple, standard and easy to explain.</li><li>Conservative: never double-counts a stay.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>63% of duplicates are cancelled, which suggests many are genuine group bookings, so absolute room counts may be undercounted.</li><li>Removes 27% of the data.</li></ul></div>
+</div>
+<p class="note"><b>Why the trade-off is acceptable:</b> capacity is estimated from the same cleaned data (step 6), so occupancy <i>percentages</i> stay internally consistent. Absolute revenue is the number most affected. If a booking ID becomes available, this rule should be revisited.</p>
+</div>
+
+<div class="step">
+<h3>Rule 2 — Fill missing <code>children</code> with 0 (4 rows)</h3>
+<p><span class="k">Why:</span> Guest count is needed for rule 3. Four missing values are too few to matter, and 0 is by far the most common value.</p>
+<pre><code>df["children"] = df["children"].fillna(0)</code></pre>
+<p><span class="k">Alternatives:</span> drop the 4 rows; fill with the mode per hotel.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>Keeps 4 valid stays.</li><li>Matches the most likely true value.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>Could be wrong for a few family bookings (negligible effect).</li></ul></div>
+</div>
+</div>
+
+<div class="step">
+<h3>Rule 3 — Drop bookings with 0 guests (166 rows)</h3>
+<p><span class="k">Why:</span> A stay with no adults, children or babies is not a real stay; it is a data-entry error.</p>
+<pre><code>guests = df["adults"] + df["children"] + df["babies"]
+df = df[guests &gt; 0]</code></pre>
+<p><span class="k">Alternatives:</span> assume 1 adult and keep the row.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>Removes clear errors without guessing.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>If these were real stays with a missing guest count, a little occupancy is lost (0.2% of rows).</li></ul></div>
+</div>
+</div>
+
+<div class="step">
+<h3>Rule 4 — Drop bookings with 0 nights (591 rows)</h3>
+<p><span class="k">Why:</span> Occupancy counts rooms occupied <i>overnight</i>. A 0-night booking (day use or an error) occupies no room on any night, and would also break the "revenue per night" logic.</p>
+<pre><code>df = df[df["nights"] &gt; 0]</code></pre>
+<p><span class="k">Alternatives:</span> count day-use as 1 night; keep them only for revenue.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>Keeps the occupancy definition clean and standard (room-nights).</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>Any day-use revenue is excluded from the revenue total.</li></ul></div>
+</div>
+</div>
+
+<div class="step">
+<h3>Rule 5 — Drop invalid ADR (2 rows)</h3>
+<p><span class="k">Why:</span> ADR (average daily rate) is the nightly price. A negative price is impossible, and 5,400 per night is about 50 times the median of ~95, so it is almost certainly a typo. One such row would distort revenue for every night of its stay.</p>
+<pre><code>bad_adr = (df["adr"] &lt; 0) | (df["adr"] &gt; config.MAX_VALID_ADR)   # MAX_VALID_ADR = 1000
+df = df[~bad_adr].copy()</code></pre>
+<p><span class="k">Alternatives:</span> cap (winsorise) at the 99.9th percentile; flag outliers with the IQR rule or a z-score; replace with the hotel–month median.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>A fixed, documented business threshold that is easy to defend.</li><li>Only 2 rows affected.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>The threshold is a judgement call; a real luxury suite above 1,000 would be dropped.</li><li>A statistical rule would adapt automatically if prices changed.</li></ul></div>
+</div>
+</div>
+
+<div class="step">
+<h3>Rule 6 — Fill missing ADR with the hotel–month median (432 rows)</h3>
+<p><span class="k">Why:</span> The ADR column has no blanks, but 1,279 raw bookings (432 after the earlier rules) have ADR = 0 even though they are not complimentary. A paid booking at 0 means the price was not recorded. Leaving 0 would understate revenue, and dropping the rows would understate occupancy. Complimentary stays genuinely cost 0, so they keep it.</p>
+<p><span class="k">Why the hotel–month median:</span> prices differ a lot between the two hotels and across seasons (summer at the Resort Hotel costs much more than winter). The median is not pulled by extreme values the way the mean is.</p>
+<pre><code>unrecorded = (df["adr"] == 0) &amp; (df["market_segment"] != "Complementary")
+df.loc[unrecorded, "adr"] = float("nan")
+month = df["arrival_date"].dt.month
+median = df.groupby(["hotel", month])["adr"].transform("median")
+df["adr"] = df["adr"].fillna(median)
+
+if df["adr"].isna().any():
+    raise ValueError("ADR still has missing values after imputation")</code></pre>
+<p><span class="k">Alternatives:</span> global median; mean; median by hotel, month and room type; a model-based imputation (KNN or regression on room type, segment and lead time); dropping the rows.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>Accounts for the two biggest price drivers: hotel and season.</li><li>Robust to outliers.</li><li>Keeps the bookings for occupancy.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>Ignores room type and channel, so an imputed price may be off for a specific booking.</li><li>The median uses the whole dataset, including holdout months. The effect is very small (432 of 86,637 rows) but could be made strictly leak-free by computing it on training data only.</li></ul></div>
+</div>
+</div>
+
+<h2>6. Step 4 — Bookings to a daily series</h2>
+<div class="step">
+<p><span class="k">What:</span> Turn each non-cancelled booking into one row per night stayed, then count rooms and add up ADR per hotel per date.</p>
+<p><span class="k">Why:</span> The business question is "how full will the hotel be on each night?". A booking that arrives on 10 June for 3 nights occupies a room on 10, 11 and 12 June, not just the arrival day. Counting arrivals alone would give a misleading occupancy curve.</p>
+<p><span class="k">When:</span> After cleaning, because cleaned ADR and nights feed directly into it.</p>
+<p><span class="k">Definitions:</span></p>
+<ul>
+  <li><b>Rooms occupied on night D</b> = non-cancelled bookings with arrival ≤ D &lt; arrival + nights.</li>
+  <li><b>Revenue on night D</b> = sum of ADR of those bookings (room revenue, in EUR).</li>
+  <li><b>Cancelled bookings</b> are excluded: they never occupied a room.</li>
+</ul>
+<pre><code>stays = bookings.loc[bookings["is_canceled"] == 0, ["hotel", "arrival_date", "nights", "adr"]]
+nights = stays.loc[stays.index.repeat(stays["nights"])].copy()      # one row per night
+offset = nights.groupby(level=0).cumcount()                          # 0, 1, 2, ...
+nights["date"] = nights["arrival_date"] + pd.to_timedelta(offset, unit="D")
+
+daily = (nights.groupby(["hotel", "date"])
+         .agg(rooms_occupied=("adr", "size"), revenue=("adr", "sum"))
+         .reset_index())</code></pre>
+<p>Dates with no guests are filled with 0, so every hotel has an unbroken daily calendar.</p>
+<p><span class="k">Alternatives:</span> count arrivals per day; count by <code>reservation_status_date</code>; a difference array (+1 on arrival, −1 on departure, cumulative sum).</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>Correct room-night definition of occupancy, the hotel industry standard.</li><li>Vectorised pandas: the whole pipeline runs in a few seconds on a laptop.</li><li>Revenue is attributed to the night it is earned.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>Memory grows with total nights; for millions of bookings the difference-array method is lighter.</li><li>Treats ADR as constant across a stay (it is an average, so this is a fair approximation).</li></ul></div>
+</div>
+</div>
+
+<h2>7. Step 5 — Trimming incomplete edges</h2>
+<div class="step">
+<p><span class="k">What:</span> Keep only dates from 15 July 2015 (14 days after the first arrival) to 31 August 2017 (the last arrival).</p>
+<p><span class="k">Why:</span></p>
+<ul>
+  <li><b>Start:</b> on 1 July 2015, guests who arrived in June are still in their rooms, but those bookings are not in the data. The first days therefore look artificially empty (the Resort Hotel shows 34 rooms on 1 July against about 160 two weeks later).</li>
+  <li><b>End:</b> after 31 August 2017 only stays already in progress are counted; new arrivals are missing, so occupancy falls to zero by mistake.</li>
+</ul>
+<p>Both edges would teach the model a fake drop in demand.</p>
+<pre><code>first = bookings["arrival_date"].min() + pd.Timedelta(days=config.WARMUP_DAYS)   # 14
+last  = bookings["arrival_date"].max()
+full_range = pd.date_range(first, last, freq="D", name="date")</code></pre>
+<p><span class="k">Why 14 days:</span> 99% of stays are 14 nights or fewer, so after 14 days almost every guest present has an arrival inside the data.</p>
+<p><span class="k">Alternatives:</span> trim 30 days (99.9% of stays are ≤ 25 nights); keep the edges but flag them; correct them by modelling the missing stays.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>Removes a known artefact, with a data-backed choice of window.</li><li>Costs only 14 of about 790 days.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>About 1% of long stays from before the data starts are still missing on 15–20 July 2015.</li></ul></div>
+</div>
+</div>
+
+<h2>8. Step 6 — Room capacity and occupancy %</h2>
+<div class="step">
+<p><span class="k">What:</span> Estimate each hotel's room count as the <b>most rooms ever occupied on one night</b>, then set occupancy % = rooms occupied ÷ capacity × 100.</p>
+<p><span class="k">Why:</span> The problem asks for occupancy, which needs a room inventory, but the dataset has none. The peak observed demand is the closest data-driven estimate: a hotel can never fill more rooms than it has.</p>
+<table>
+  <tr><th>Hotel</th><th class="n">Capacity, all data</th><th class="n">Capacity, training only (backtest)</th></tr>
+  <tr><td>City Hotel</td><td class="n">216</td><td class="n">216</td></tr>
+  <tr><td>Resort Hotel</td><td class="n">184</td><td class="n">181</td></tr>
+</table>
+<pre><code>def estimate_capacity(daily):
+    return {h: int(v) for h, v in daily.groupby("hotel")["rooms_occupied"].max().items()}
+
+def add_occupancy(daily, capacity):
+    daily = daily.copy()
+    daily["occupancy_pct"] = 100 * daily["rooms_occupied"] / daily["hotel"].map(capacity)
+    return daily</code></pre>
+<p><span class="k">Leakage control:</span> in the backtest, capacity comes from training days only. As a result, 7 holdout days exceed 100%, which is reported in <code>metrics.json</code> rather than hidden.</p>
+<p><span class="k">Alternatives:</span> the 99th percentile instead of the maximum (less sensitive to one unusual night); the hotels' real published room counts, if the business can provide them; forecasting room-nights and skipping percentages entirely.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>Needs no outside information.</li><li>Gives an interpretable 0–100% scale that managers understand.</li><li>Leak-free in the backtest.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>It is an assumption: true capacity is probably higher, so real occupancy % is probably lower.</li><li>One unusually busy night sets the scale.</li><li>Assumes capacity did not change over two years.</li></ul></div>
+</div>
+</div>
+
+<h2>9. Step 7 — Time-based train/holdout split</h2>
+<div class="step">
+<p><span class="k">What:</span> The last 90 days (3 June – 31 August 2017) form the holdout; everything before is training.</p>
+<p><span class="k">Why:</span> The real task is forecasting the <i>next</i> 90 days. A random split would let the model see days after the ones it predicts, which gives over-optimistic scores. A date split tests exactly what will happen in production, and the 90-day length matches the business horizon.</p>
+<pre><code>def split_holdout(daily, days=config.HORIZON_DAYS):
+    cutoff = daily["date"].max() - pd.Timedelta(days=days)
+    train = daily[daily["date"] &lt;= cutoff].reset_index(drop=True)
+    test  = daily[daily["date"] &gt;  cutoff].reset_index(drop=True)
+    return train, test</code></pre>
+<p><span class="k">Alternatives:</span> random K-fold (wrong for time series); rolling-origin backtest (several cut-offs, e.g. <code>TimeSeriesSplit</code>); a separate validation window for tuning plus a final test window.</p>
+<div class="grid">
+<div class="pro"><b>Advantages</b><ul><li>No overlap and no future leakage.</li><li>Simple and matches the business horizon.</li></ul></div>
+<div class="con"><b>Disadvantages</b><ul><li>One window only (summer 2017), so the score reflects summer behaviour.</li><li>A rolling-origin backtest would give a more stable estimate; planned for Phase 2.</li></ul></div>
+</div>
+</div>
+
+<h2>10. Configuration</h2>
+<p>Preprocessing settings live in <code>kshitiz_preprocessing/config.py</code>. The data paths and <code>HORIZON_DAYS</code> are shared: the other modules import them from here.</p>
+<pre><code>RAW_DATA = ROOT / "data" / "raw" / "hotels.csv"
+OUTPUT_DIR = ROOT / "outputs"
+HORIZON_DAYS = 90          # forecast length and holdout length (shared by every module)
+WARMUP_DAYS = 14           # first days undercount guests who arrived before the data starts
+MAX_VALID_ADR = 1000.0     # nightly rate above this is treated as a data-entry error</code></pre>
+
+<h2>11. Known limitations and next steps</h2>
+<table>
+  <tr><th>Limitation</th><th>Impact</th><th>Possible fix</th></tr>
+  <tr><td>No room inventory in the data</td><td>Occupancy % depends on estimated capacity</td><td>Use published room counts; run a sensitivity check with the 99th percentile</td></tr>
+  <tr><td>Duplicates may be real group bookings</td><td>Absolute rooms and revenue may be undercounted</td><td>Compare forecasts with and without deduplication</td></tr>
+  <tr><td>ADR median uses all months</td><td>Tiny leak into the holdout (432 rows)</td><td>Compute medians on training dates only</td></tr>
+  <tr><td>Single 90-day holdout</td><td>Accuracy reflects summer only</td><td>Rolling-origin backtest in Phase 2</td></tr>
+  <tr><td>No holiday or event data yet</td><td>Holiday demand not explained</td><td>Holiday calendar features in Phase 2 (feature engineering)</td></tr>
+</table>
+
+<h2>12. How to run</h2>
+<pre><code>conda activate hcltech
+cd HCLTech_Team_AI_17     # the repo root
+pip install -r requirements.txt
+python train.py</code></pre>
+<p>To use only the preprocessing from another module:</p>
+<pre><code>from kshitiz_preprocessing.data import load_data, profile_data, clean_bookings
+from kshitiz_preprocessing.daily import build_daily_series, estimate_capacity, add_occupancy, split_holdout
+
+raw = load_data()
+bookings, log = clean_bookings(raw)
+daily = build_daily_series(bookings)
+train, test = split_holdout(daily)
+capacity = estimate_capacity(train)
+train, test = add_occupancy(train, capacity), add_occupancy(test, capacity)</code></pre>
+<p>Outputs: <code>outputs/data_report.json</code> (profile and cleaning log) and <code>outputs/daily_history.csv</code> (clean daily series).</p>
+
+</body>
+</html>
