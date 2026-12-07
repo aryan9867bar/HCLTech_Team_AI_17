@@ -1,0 +1,16 @@
+# Files NOT uploaded to Cloud Build (gcloud run deploy --source .)
+.gcloudignore
+.git
+.gitignore
+.DS_Store
+**/__pycache__/
+*.pyc
+.pytest_cache/
+models/
+outputs/
+uc1/data/processed/
+docs/
+tests/
+hcltech_gcpdeploy.sh
+hcltech_gcp_cicd_setup.sh
+.github/

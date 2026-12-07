@@ -48,7 +48,7 @@ pip install -r requirements.txt          # on macOS, LightGBM also needs: conda 
 
 python train.py                          # data -> features -> backtest -> forecast -> SHAP -> recommendations (~15 s)
 python -m resortiq.eda                   # EDA charts -> outputs/eda/
-pytest -q                                # 9 tests, including the no-leakage test
+pytest -q                                # 13 tests, including the no-leakage test and a dashboard smoke test
 streamlit run app.py                     # dashboard at http://localhost:8501
 ```
 
@@ -57,6 +57,31 @@ streamlit run app.py                     # dashboard at http://localhost:8501
 docker build -t resortiq .               # trains the model inside the image
 docker run -p 8080:8080 resortiq         # open http://localhost:8080
 ```
+
+**Google Cloud Run**
+```bash
+./hcltech_gcpdeploy.sh                   # enables APIs, builds with Cloud Build, deploys, health-checks
+./hcltech_gcpdeploy.sh --skip-setup      # later redeploys
+```
+Defaults: project `hcltech-516910`, region `asia-south1`, service `resortiq`. Override with `PROJECT_ID=... REGION=... ./hcltech_gcpdeploy.sh`.
+
+**Live app:** https://resortiq-riqjfgzxmq-el.a.run.app
+
+**CI/CD (GitHub Actions, [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml))**
+
+```mermaid
+flowchart LR
+    P[push / pull request] --> T[Pipeline + 13 tests]
+    P --> D[Docker build + health check]
+    T --> G{main?}
+    D --> G
+    G -- yes --> R[Deploy to Cloud Run]
+```
+
+- Every push and pull request: install, `python train.py`, EDA, `pytest`, Docker build and health check.
+- Push to `main`, after both pass: deploy to Cloud Run with `./hcltech_gcpdeploy.sh --skip-setup`.
+- No keys are stored: GitHub signs in to Google with a short-lived token (Workload Identity Federation) that only this repository can use.
+- One-time setup: run `./hcltech_gcp_cicd_setup.sh` and add the 4 repository variables it prints (`GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`). Until they exist, CI runs and the deploy job is skipped.
 
 ---
 
@@ -102,13 +127,16 @@ A full explanation of every decision, with likely questions and answers, is in [
 │   ├── DATA_LOG.md          # every data decision and why
 │   └── data/source_register.csv
 ├── resortiq/                # modelling package (config, data, daily, features, models, evaluate, explain, recommend, eda, dashboard)
-├── tests/test_pipeline.py
+├── tests/                   # test_pipeline.py, test_app.py
 ├── outputs/                 # forecast.csv, model_comparison.csv, metrics.json, shap_*.csv, recommendations*.csv, eda/, dashboard/
 ├── docs/EXPLAINED.md
 ├── train.py                 # runs the whole pipeline
 ├── app.py                   # Streamlit dashboard (reads outputs/, trains nothing)
 ├── .streamlit/config.toml   # dashboard theme
 ├── Dockerfile
+├── hcltech_gcpdeploy.sh     # one-command deploy to Google Cloud Run
+├── hcltech_gcp_cicd_setup.sh  # one-time: lets GitHub Actions deploy (no keys)
+├── .github/workflows/ci-cd.yml  # test -> Docker -> deploy
 └── requirements.txt
 ```
 
@@ -136,4 +164,4 @@ A full explanation of every decision, with likely questions and answers, is in [
 - Intervals assume future errors look like the holdout errors (summer).
 
 ## Next steps
-GCP deployment (Cloud Run + Artifact Registry), CI/CD with GitHub Actions, weekly retraining, and a live booking-pace feed.
+Done: GCP Cloud Run deployment and GitHub Actions CI/CD. Next: weekly retraining (Cloud Scheduler), a rolling-origin backtest, a live booking-pace feed, and a model registry (MLflow or Vertex AI).

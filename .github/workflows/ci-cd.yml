@@ -1,0 +1,104 @@
+# ResortIQ CI/CD
+#   Every push and pull request: install -> run the pipeline -> tests (incl. dashboard smoke test) -> Docker build + health check
+#   Push to main (after both pass): deploy to Google Cloud Run with ./hcltech_gcpdeploy.sh
+#
+# One-time setup: run ./hcltech_gcp_cicd_setup.sh, then add the 4 repository variables it prints
+# (GitHub -> Settings -> Secrets and variables -> Actions -> Variables). No keys or passwords are stored:
+# GitHub proves its identity to Google with a short-lived token (Workload Identity Federation).
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Pipeline and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run the pipeline (data -> features -> backtest -> forecast -> SHAP -> recommendations)
+        run: python train.py
+
+      - name: EDA charts
+        run: python -m resortiq.eda
+
+      - name: Tests
+        run: pytest -q
+
+      - name: Upload outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: resortiq-outputs
+          path: outputs/
+          retention-days: 14
+
+  docker:
+    name: Docker build and health check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image (trains the model inside)
+        run: docker build -t resortiq:ci .
+
+      - name: Run container and check health
+        run: |
+          docker run -d --name resortiq -p 8080:8080 resortiq:ci
+          for i in $(seq 1 30); do
+            if [ "$(curl -s localhost:8080/_stcore/health)" = "ok" ]; then echo "healthy"; exit 0; fi
+            sleep 2
+          done
+          docker logs resortiq
+          exit 1
+
+  deploy:
+    name: Deploy to Cloud Run
+    needs: [test, docker]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.GCP_WIF_PROVIDER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write          # lets GitHub issue the short-lived token Google trusts
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and deploy
+        id: deploy
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION }}
+        run: |
+          ./hcltech_gcpdeploy.sh --skip-setup
+          echo "url=$(gcloud run services describe resortiq --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')" >> "$GITHUB_OUTPUT"

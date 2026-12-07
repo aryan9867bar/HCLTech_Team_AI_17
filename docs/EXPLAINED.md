@@ -119,8 +119,12 @@ Each day also shows the change vs the same weekday last year (occupancy points a
   - `app.py` is the dashboard. It trains nothing: `train.py` writes `outputs/` and, through `resortiq/dashboard.py`, the small tables in `outputs/dashboard/`, so the app starts instantly.
   - Tabs: Overview (KPIs vs last year, history + forecast chart, monthly outlook), Forecast detail (revenue / rooms / occupancy / ADR with 80% range, downloadable table), Model accuracy (WAPE per model, backtest chart, SHAP importance), Demand drivers (seasonality, growth, cancellations, segments), Explainability (SHAP), Recommendations (6 evidence-backed actions + daily action plan), Methodology.
 - **Settings in one place:** `resortiq/config.py`.
-- **Tests:** 9 pytest tests covering leakage, the split, metrics against a hand calculation, holiday features, the daily series, the output checks, the recommendation tiers and the dashboard tables.
+- **Tests:** 13 pytest tests covering leakage, the split, metrics against a hand calculation, holiday features, the daily series, the output checks, the recommendation tiers, the dashboard tables and a dashboard smoke test (every tab renders for each filter).
 - **Docker:** `python:3.11-slim` plus `libgomp1` for LightGBM. The model trains at build time, and the app serves on `$PORT` (8080), which is ready for Cloud Run.
+- **Deployment:** `./hcltech_gcpdeploy.sh` builds the image with Cloud Build and deploys it to Cloud Run (`asia-south1`), then health-checks it.
+- **CI/CD:** `.github/workflows/ci-cd.yml`. Every push and pull request runs the pipeline, the tests and a Docker build with a health check. A push to `main` then deploys to Cloud Run. GitHub signs in to Google with Workload Identity Federation (a short-lived token, no stored keys), set up once by `./hcltech_gcp_cicd_setup.sh`.
+
+**Q: Why Workload Identity Federation and not a service-account key?** A key is a long-lived password that can leak. Federation gives GitHub a token that lasts minutes and only works for this repository.
 
 ## 11. Limitations (say these before you're asked)
 1. Room capacity is estimated, not known.
@@ -130,4 +134,4 @@ Each day also shows the change vs the same weekday last year (occupancy points a
 5. Interval coverage is in-sample (see section 7).
 
 ## 12. Next steps
-GCP (Cloud Run + Artifact Registry), CI/CD (GitHub Actions: test → build → deploy), weekly retraining with Cloud Scheduler, a rolling-origin backtest, a live booking-pace feed, and a model registry (MLflow or Vertex AI).
+Done: Cloud Run deployment and GitHub Actions CI/CD. Next: weekly retraining with Cloud Scheduler, a rolling-origin backtest, a live booking-pace feed, and a model registry (MLflow or Vertex AI).
