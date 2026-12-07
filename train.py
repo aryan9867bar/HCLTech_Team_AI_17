@@ -1,5 +1,5 @@
 """ResortIQ pipeline: data -> features -> backtest 3 models -> pick best -> 90-day forecast
--> intervals -> SHAP -> recommendations. Run from the repo root:  python train.py
+-> intervals -> SHAP -> recommendations -> dashboard tables. Run from the repo root:  python train.py
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ import joblib
 import pandas as pd
 
 from resortiq import config
+from resortiq.dashboard import build_dashboard_data
 from resortiq.daily import add_occupancy, estimate_capacity, split_holdout
 from resortiq.data import load_bookings, load_daily
 from resortiq.evaluate import add_interval, residual_bounds, score, validate_forecast, wape
@@ -62,11 +63,11 @@ def main() -> None:
     config.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     config.MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-    print("1/6 Data (uc1 preprocessing)")
+    print("1/7 Data (uc1 preprocessing)")
     bookings, cleaning_report = load_bookings()
     daily = load_daily(bookings)
 
-    print("2/6 Backtest: seasonal naive vs Random Forest vs LightGBM on the last 90 days")
+    print("2/7 Backtest: seasonal naive vs Random Forest vs LightGBM on the last 90 days")
     comparison, holdout, best, info = backtest(daily, bookings)
 
     # Prediction intervals from the best model's holdout errors.
@@ -79,7 +80,7 @@ def main() -> None:
                               100 if t == "occupancy_pct" else None)
         coverage[SHORT[t]] = round(float(100 * best_holdout[f"{t}_actual"].between(lo, hi).mean()), 1)
 
-    print(f"3/6 Final forecast with {best}: retrain on all history, predict the next 90 days")
+    print(f"3/7 Final forecast with {best}: retrain on all history, predict the next 90 days")
     capacity = estimate_capacity(daily)
     full = add_occupancy(daily, capacity)
     table = build_features(make_future_frame(full), bookings)
@@ -101,7 +102,7 @@ def main() -> None:
     forecast["model_name"] = best
     validate_forecast(forecast, history_end=daily["date"].max(), hotels=daily["hotel"].unique())
 
-    print(f"4/6 SHAP explanations ({explain_name})")
+    print(f"4/7 SHAP explanations ({explain_name})")
     future = future.sort_values(["hotel", "date"]).reset_index(drop=True)
     shap_global, drivers = [], []
     for t in TARGETS:
@@ -109,10 +110,10 @@ def main() -> None:
         shap_global.append(global_importance(values, cols).assign(target=SHORT[t]))
         drivers.append(top_drivers(values, future[cols], future[["hotel", "date"]]).assign(target=SHORT[t]))
 
-    print("5/6 Recommendations")
+    print("5/7 Recommendations")
     actions = daily_actions(forecast, full, capacity)
 
-    print("6/6 Saving outputs/ and models/")
+    print("6/7 Saving outputs/ and models/")
     out = config.OUTPUT_DIR
     forecast.to_csv(out / "forecast.csv", index=False)
     comparison.to_csv(out / "model_comparison.csv", index=False)
@@ -133,6 +134,11 @@ def main() -> None:
                "holdout_wape": {m: {SHORT[t]: round(wape(g[f"{t}_actual"], g[f"{t}_pred"]), 2) for t in TARGETS}
                                 for m, g in holdout.groupby("model")}}
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
+
+    print("7/7 Dashboard tables -> outputs/dashboard/")
+    with open(config.RAW_DATA, encoding="utf-8") as fh:
+        raw_rows = sum(1 for _ in fh) - 1
+    build_dashboard_data(bookings, full, forecast, actions, capacity, metrics, raw_rows)
 
     all_rows = comparison[comparison["hotel"] == "All"].pivot(index="model", columns="target", values="WAPE")
     print("\nHoldout WAPE % (lower is better):")

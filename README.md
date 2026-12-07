@@ -48,7 +48,7 @@ pip install -r requirements.txt          # on macOS, LightGBM also needs: conda 
 
 python train.py                          # data -> features -> backtest -> forecast -> SHAP -> recommendations (~15 s)
 python -m resortiq.eda                   # EDA charts -> outputs/eda/
-pytest -q                                # 8 tests, including the no-leakage test
+pytest -q                                # 9 tests, including the no-leakage test
 streamlit run app.py                     # dashboard at http://localhost:8501
 ```
 
@@ -85,7 +85,8 @@ flowchart LR
 | 6. Explain | `resortiq/explain.py` | SHAP global importance and top 3 drivers per day |
 | 7. Recommend | `resortiq/recommend.py` | Demand tier per day vs each hotel's own history; pricing, promotion and staffing actions |
 | EDA | `resortiq/eda.py` | Trend, seasonality, weekday, cancellation and ADR charts |
-| Dashboard | `app.py` | Forecast charts, actions, SHAP, model comparison, EDA |
+| 8. Dashboard tables | `resortiq/dashboard.py` | Small CSV/JSON files the app reads (`outputs/dashboard/`) |
+| Dashboard | `app.py` | 7 tabs: Overview, Forecast detail, Model accuracy, Demand drivers, Explainability (SHAP), Recommendations, Methodology |
 
 A full explanation of every decision, with likely questions and answers, is in [docs/EXPLAINED.md](docs/EXPLAINED.md).
 
@@ -100,12 +101,13 @@ A full explanation of every decision, with likely questions and answers, is in [
 │   ├── data/processed/      # outputs of the preprocessing scripts
 │   ├── DATA_LOG.md          # every data decision and why
 │   └── data/source_register.csv
-├── resortiq/                # modelling package (config, data, daily, features, models, evaluate, explain, recommend, eda)
+├── resortiq/                # modelling package (config, data, daily, features, models, evaluate, explain, recommend, eda, dashboard)
 ├── tests/test_pipeline.py
-├── outputs/                 # forecast.csv, model_comparison.csv, metrics.json, shap_*.csv, recommendations*.csv, eda/
+├── outputs/                 # forecast.csv, model_comparison.csv, metrics.json, shap_*.csv, recommendations*.csv, eda/, dashboard/
 ├── docs/EXPLAINED.md
 ├── train.py                 # runs the whole pipeline
-├── app.py                   # Streamlit dashboard
+├── app.py                   # Streamlit dashboard (reads outputs/, trains nothing)
+├── .streamlit/config.toml   # dashboard theme
 ├── Dockerfile
 └── requirements.txt
 ```

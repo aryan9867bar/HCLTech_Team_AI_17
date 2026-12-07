@@ -89,7 +89,7 @@ We forecast up to **90 days ahead**. So every feature for night *t* may only use
 ## 8. Explainability (`resortiq/explain.py`)
 - **SHAP** splits each prediction into feature contributions that add up exactly to the prediction. It uses TreeExplainer, which is exact for tree models.
 - **Global view:** mean |SHAP| per feature. The top drivers are "same week last year" (occupancy and revenue lags), then the recent level and its trend.
-- **Per day:** the top 3 drivers with direction, for example "occ_lag_364_week_mean = 95 → +3.1 points". The dashboard shows them under "Why this day?".
+- **Per day:** the top 3 drivers with direction, for example "occ_lag_364_week_mean = 95 → +3.1 points". The dashboard's **Explainability (SHAP)** tab shows the global ranking, a night picker with that night's top 3 drivers (green pushes up, red pushes down), and how often each feature is a top-3 driver.
 
 ## 9. Recommendations (`resortiq/recommend.py`)
 
@@ -116,9 +116,10 @@ Each day also shows the change vs the same weekday last year (occupancy points a
   - `uc1/preprocessing` is the data step.
   - `resortiq/` is the modelling package, with one module per step.
   - `train.py` runs everything.
-  - `app.py` is the dashboard.
+  - `app.py` is the dashboard. It trains nothing: `train.py` writes `outputs/` and, through `resortiq/dashboard.py`, the small tables in `outputs/dashboard/`, so the app starts instantly.
+  - Tabs: Overview (KPIs vs last year, history + forecast chart, monthly outlook), Forecast detail (revenue / rooms / occupancy / ADR with 80% range, downloadable table), Model accuracy (WAPE per model, backtest chart, SHAP importance), Demand drivers (seasonality, growth, cancellations, segments), Explainability (SHAP), Recommendations (6 evidence-backed actions + daily action plan), Methodology.
 - **Settings in one place:** `resortiq/config.py`.
-- **Tests:** 7 pytest tests covering leakage, the split, metrics against a hand calculation, holiday features, the daily series and the output checks.
+- **Tests:** 9 pytest tests covering leakage, the split, metrics against a hand calculation, holiday features, the daily series, the output checks, the recommendation tiers and the dashboard tables.
 - **Docker:** `python:3.11-slim` plus `libgomp1` for LightGBM. The model trains at build time, and the app serves on `$PORT` (8080), which is ready for Cloud Run.
 
 ## 11. Limitations (say these before you're asked)

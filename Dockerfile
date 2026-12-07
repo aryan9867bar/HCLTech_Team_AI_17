@@ -12,9 +12,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY resortiq/ resortiq/
 COPY uc1/preprocessing/ uc1/preprocessing/
 COPY uc1/data/raw/hotels.csv uc1/data/raw/hotels.csv
+COPY .streamlit/ .streamlit/
 COPY train.py app.py ./
 
-# Build the forecast, SHAP and recommendations inside the image (outputs/ and models/).
+# Build the forecast, SHAP, recommendations and dashboard tables inside the image.
 RUN python train.py && python -m resortiq.eda
 
 # Cloud Run sets $PORT; default to 8080 locally.

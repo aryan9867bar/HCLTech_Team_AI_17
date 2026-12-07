@@ -101,3 +101,19 @@ def test_recommendations_use_each_hotels_own_history():
     out = daily_actions(f, history, {"A": 100})
     assert out["demand"].tolist() == ["sell-out risk", "peak", "normal", "soft"]
     assert out["housekeepers_needed"].tolist() == [7, 6, 5, 4]        # ceil(rooms / 15)
+
+
+def test_dashboard_tables():
+    """Dashboard exports: cancellation rates are percentages and the monthly forecast compares to last year."""
+    from resortiq.dashboard import cancel_by, forecast_monthly
+
+    b = pd.DataFrame({"hotel": ["A"] * 4, "deposit_type": ["x", "x", "y", "y"], "is_canceled": [1, 0, 1, 1]})
+    c = cancel_by(b, "deposit_type").set_index("deposit_type")
+    assert c.loc["x", "cancel_pct"] == 50 and c.loc["y", "cancel_pct"] == 100 and c.loc["y", "bookings"] == 2
+
+    dates = pd.date_range("2017-01-01", periods=3)
+    fc = pd.DataFrame({"hotel": "A", "date": dates, "predicted_occupancy": 50.0, "predicted_revenue": 110.0})
+    hist = pd.DataFrame({"hotel": "A", "date": dates - pd.Timedelta(days=364), "rooms_occupied": 5,
+                         "revenue": 100.0})
+    m = forecast_monthly(fc, hist, {"A": 10}).iloc[0]
+    assert m["fc_room_nights"] == 15 and m["ly_revenue"] == 300 and round(m["revenue_vs_ly_pct"], 6) == 10
