@@ -1,0 +1,83 @@
+{
+  "train_period": [
+    "2015-07-15",
+    "2017-06-02"
+  ],
+  "holdout_period": [
+    "2017-06-03",
+    "2017-08-31"
+  ],
+  "holdout_days_above_100pct_occupancy": 7,
+  "by_target": {
+    "occupancy": {
+      "overall": {
+        "WAPE": 8.62,
+        "MAPE": 9.45,
+        "RMSE": 11.92
+      },
+      "by_hotel": {
+        "City Hotel": {
+          "WAPE": 14.49,
+          "MAPE": 15.48,
+          "RMSE": 16.29
+        },
+        "Resort Hotel": {
+          "WAPE": 3.38,
+          "MAPE": 3.43,
+          "RMSE": 4.32
+        }
+      }
+    },
+    "revenue": {
+      "overall": {
+        "WAPE": 15.76,
+        "MAPE": 16.37,
+        "RMSE": 5014.31
+      },
+      "by_hotel": {
+        "City Hotel": {
+          "WAPE": 18.58,
+          "MAPE": 18.71,
+          "RMSE": 5757.64
+        },
+        "Resort Hotel": {
+          "WAPE": 13.29,
+          "MAPE": 14.02,
+          "RMSE": 4139.59
+        }
+      }
+    }
+  },
+  "interval": {
+    "method": "per-hotel residual quantiles from the backtest",
+    "quantiles": [
+      0.1,
+      0.9
+    ],
+    "backtest_coverage_pct": {
+      "occupancy": 77.2,
+      "revenue": 83.3
+    },
+    "note": "Coverage is measured on the same days the quantiles came from, so it is optimistic."
+  },
+  "model": "seasonal_naive_364d",
+  "capacity_rooms": {
+    "backtest": {
+      "City Hotel": 216,
+      "Resort Hotel": 181
+    },
+    "final": {
+      "City Hotel": 216,
+      "Resort Hotel": 184
+    }
+  },
+  "forecast_period": [
+    "2017-09-01",
+    "2017-11-29"
+  ],
+  "forecast_days_clipped_to_100pct": 0,
+  "forecast_revenue_total": {
+    "City Hotel": 1658682.46,
+    "Resort Hotel": 1008652.48
+  }
+}
