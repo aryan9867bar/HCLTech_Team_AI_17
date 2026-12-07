@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .env
 venv/
+
+# spreadsheet lock files (LibreOffice / Excel)
+.~lock.*#
+~$*

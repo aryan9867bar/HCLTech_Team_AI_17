@@ -1,0 +1,6 @@
+rule,rows_caught
+adr below 0,1
+adr above 1000,1
+0 nights,715
+0 guests,180
+adults above 10,12
